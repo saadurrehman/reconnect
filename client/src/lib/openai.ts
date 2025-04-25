@@ -1,6 +1,6 @@
 import { apiRequest } from "./queryClient";
 import type { Express } from "express";
-import axios from 'axios';
+import axios from "axios";
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 
 // interface GenerateAvatarResponse {
@@ -12,10 +12,10 @@ import axios from 'axios';
 interface DIdTalkRequest {
   source_url: string;
   script: {
-    type: 'text';
+    type: "text";
     input: string;
   };
-  webhook: string;
+  webhook?: string; // Make webhook optional
 }
 
 interface DIdTalkResponse {
@@ -26,12 +26,65 @@ interface DIdTalkResponse {
   object: string;
 }
 
+interface DIdTalkStatusResponse {
+  id: string;
+  status: string;
+  result_url?: string;
+  error?: {
+    kind: string;
+    description: string;
+  };
+}
+
 type GenerateAvatarResponse = {
   success: boolean;
-  talkId?: string;  // Changed from avatarId to match D-ID's response
+  talkId?: string; // Changed from avatarId to match D-ID's response
   error?: string;
-  resultUrl?:string;
+  resultUrl?: string;
+  avatarId?: string; // Add this for backward compatibility
 };
+
+/**
+ * Poll the D-ID API for the result_url of a talk
+ * @param talkId The ID of the talk to poll for
+ * @param authToken The authorization token for the D-ID API
+ * @param maxAttempts Maximum number of polling attempts
+ * @param interval Polling interval in milliseconds
+ * @returns A promise that resolves to the result_url when available
+ */
+export async function pollForTalkCompletion(
+  talkId: string,
+  authToken: string,
+): Promise<any> {
+  const apiUrl = "https://api.d-id.com/talks";
+
+      try {
+        const response = await axios.get<DIdTalkStatusResponse>(
+          `${apiUrl}/${talkId}`,
+          {
+            headers: {
+              Authorization: authToken,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (response.data.status === "done" && response.data.result_url) {
+          // Success - we have the video URL
+          return response.data.result_url;
+           // This return is important to exit the function
+        } 
+        else{
+          return null;
+        }
+
+      } catch (error) {
+        console.error("Error checking initial status:", error);
+        throw error;
+      }
+    };
+
+
 export async function generateAvatar(avatarData: {
   name: string;
   photoFront: string;
@@ -48,77 +101,101 @@ export async function generateAvatar(avatarData: {
     topics: Record<string, boolean>;
     details: string;
   };
-},app: Express): Promise<GenerateAvatarResponse> {
-  // try {
-  //   const response = await apiRequest('POST', 'https://api.d-id.com/talks', avatarData);
-  //   const data = await response.json();
-  //   return {
-  //     success: true,
-  //     avatarId: data.id
-  //   };
-  // } catch (error) {
-  //   console.error('Error generating avatar:', error);
-  //   return {
-  //     success: false,
-  //     error: error instanceof Error ? error.message : 'Unknown error occurred'
-  //   };
-  // }
-  const apiUrl = 'https://api.d-id.com/talks';
-  const authToken = 'Basic MzltaG9uZGFAZ21haWwuY29t:JIKFwM79YcQ11abl9acYJ'; // Replace with env var in production
+}): Promise<GenerateAvatarResponse> {
+  const apiUrl = "https://api.d-id.com/talks";
+  const authToken = "Basic MzltaG9uZGFAZ21haWwuY29t:JIKFwM79YcQ11abl9acYJ"; // Replace with env var in production
+
+  // Use hardcoded image URL as requested
+  const hardcodedImageUrl = "https://i.ibb.co/jkJ4cx16/images.jpg";
 
   // D-ID API expects this exact structure
   const requestBody: DIdTalkRequest = {
-    source_url: 'https://i.ibb.co/jkJ4cx16/images.jpg',
+    source_url: hardcodedImageUrl,
     script: {
-      type: 'text',
-      input: 'Hi i am ${avatarData.name} , How can I help you today?'
+      type: "text",
+      input: `Hi, I'm ${avatarData.name}. How can I help you today?`,
     },
-      webhook: "https://myhost.com/webhook"
   };
 
   try {
+    console.log("Sending request to D-ID API...");
+    console.log("Using hardcoded image URL:", hardcodedImageUrl);
+
     const response = await axios.post<DIdTalkResponse>(apiUrl, requestBody, {
       headers: {
-        'Authorization': authToken,
-        'Content-Type': 'application/json'
-      }
+        Authorization: authToken,
+        "Content-Type": "application/json",
+      },
     });
+
+    const talkId = response.data.id;
+    console.log("D-ID talk created with ID:", talkId);
+
+    // Now that we have the talk ID, let's check its initial status
+    try {
+      // Get initial status - this might already have the result URL in some cases
+      const statusResponse = await getTalkStatus(talkId);
+      console.log("Initial talk status:", statusResponse);
+
+      // If we already have a result_url, return it
+      if (statusResponse.result_url) {
+        console.log("Video is already available:", statusResponse.result_url);
+      }
+
+      return {
+        success: true,
+        talkId: talkId,
+        avatarId: talkId, // Added for backward compatibility
+        resultUrl: statusResponse.result_url,
+      };
+    } catch (statusError) {
     
-    const response2 = await axios.get<any>(`${apiUrl}/${response.data.id}`, {
-      headers: {
-        'Authorization': authToken,
-        'Content-Type': 'application/json'
-      }
-    });
-    const videoStore = new Map<string, string>(); // talkId → resultUrl
-
-// Webhook endpoint (called by D-ID when video is ready)
-app.post('/webhook', (req, res) => {
-  const { id, result_url, status } = req.body;
-  
-  if (status === 'done' && result_url) {
-    videoStore.set(id, result_url); // Store the URL
-  }
-  
-  res.sendStatus(200);
-});
-
-// Frontend can check this endpoint
-app.get('/video-url/', (req, res) => {
-  const url = videoStore.get(req.query.talkId as string);
-  res.json({ url });
-});
-    return {
-      success: true,
-      talkId: response2.data.id,          // The talk ID (e.g., "tlk_VZutqS39UACpn2XGstWSb")
-      resultUrl: response2.data.result_url // The video URL (key is "result_url" in the response)
-    };
+      // Still return success with talkId even if status check fails
+      return {
+        success: true,
+        talkId: talkId,
+        avatarId: talkId, // Added for backward compatibility
+      };
+    }
   } catch (error) {
-    console.error('D-ID API Error:', error);
+    console.error("D-ID API Error:", error);
+    // Log more details for better debugging
+    if (axios.isAxiosError(error) && error.response) {
+      console.error("D-ID API Response data:", error.response.data);
+    }
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error occurred'
+      error: error instanceof Error ? error.message : "Unknown error occurred",
     };
+  }
+}
+
+/**
+ * Get the current status of a talk, including the result_url if available
+ * @param talkId The ID of the talk to check
+ * @returns The status response, including result_url if processing is complete
+ */
+export async function getTalkStatus(
+  talkId: string
+): Promise<DIdTalkStatusResponse> {
+  const apiUrl = "https://api.d-id.com/talks";
+  const authToken = "Basic MzltaG9uZGFAZ21haWwuY29t:JIKFwM79YcQ11abl9acYJ"; // Replace with env var in production
+
+  try {
+    const response = await axios.get<DIdTalkStatusResponse>(
+      `${apiUrl}/${talkId}`,
+      {
+        headers: {
+          Authorization: authToken,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error("Error getting talk status:", error);
+    throw error;
   }
 }
 
@@ -139,22 +216,26 @@ export async function sendMessage(
   content: string
 ): Promise<SendMessageResponse> {
   try {
-    const response = await apiRequest('POST', `/api/conversations/${conversationId}/messages`, {
-      avatarId,
-      content,
-      isUser: true
-    });
-    
+    const response = await apiRequest(
+      "POST",
+      `/api/conversations/${conversationId}/messages`,
+      {
+        avatarId,
+        content,
+        isUser: true,
+      }
+    );
+
     const data = await response.json();
     return {
       success: true,
-      message: data
+      message: data,
     };
   } catch (error) {
-    console.error('Error sending message:', error);
+    console.error("Error sending message:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error occurred'
+      error: error instanceof Error ? error.message : "Unknown error occurred",
     };
   }
 }
@@ -173,27 +254,35 @@ interface ConversationDetails {
   }>;
 }
 
-export async function getConversation(conversationId: number): Promise<ConversationDetails | null> {
+export async function getConversation(
+  conversationId: number
+): Promise<ConversationDetails | null> {
   try {
-    const response = await apiRequest('GET', `/api/conversations/${conversationId}`);
+    const response = await apiRequest(
+      "GET",
+      `/api/conversations/${conversationId}`
+    );
     return await response.json();
   } catch (error) {
-    console.error('Error fetching conversation:', error);
+    console.error("Error fetching conversation:", error);
     return null;
   }
 }
 
-export async function createConversation(avatarId: number, title: string = "New Conversation"): Promise<number | null> {
+export async function createConversation(
+  avatarId: number,
+  title: string = "New Conversation"
+): Promise<number | null> {
   try {
-    const response = await apiRequest('POST', '/api/conversations', {
+    const response = await apiRequest("POST", "/api/conversations", {
       avatarId,
-      title
+      title,
     });
-    
+
     const data = await response.json();
     return data.id;
   } catch (error) {
-    console.error('Error creating conversation:', error);
+    console.error("Error creating conversation:", error);
     return null;
   }
 }

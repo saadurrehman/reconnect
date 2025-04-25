@@ -7,6 +7,7 @@ import AudioUpload from "@/components/create-avatar/audio-upload";
 import ContextForm from "@/components/create-avatar/context-form";
 import Review from "@/components/create-avatar/review";
 import { generateAvatar } from "@/lib/openai";
+import VideoCreator from "@/components/create-avatar/video-creator";
 
 // Define step types for type safety
 type Step = "photos" | "voice" | "context" | "review";
@@ -28,6 +29,9 @@ export default function CreateAvatar() {
   const [personalityData, setPersonalityData] = useState<any>(null);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Added state for talk ID - to pass to VideoCreator
+  const [currentTalkId, setCurrentTalkId] = useState<string | null>(null);
   
   // Preview URLs for uploaded files
   const [photoFrontUrl, setPhotoFrontUrl] = useState<string | null>(null);
@@ -108,6 +112,14 @@ export default function CreateAvatar() {
       const photoAngleBase64 = photoAngle ? await fileToBase64(photoAngle) : "";
       const audioBase64 = audioBlob ? await blobToBase64(audioBlob) : "";
 
+      // Log sizes to help debug potential issues
+      console.log("Photo Front size (bytes):", photoFrontBase64.length * 0.75); // Approx size in bytes
+      
+      toast({
+        title: "Processing",
+        description: "Creating your AI avatar. This may take a moment...",
+      });
+
       const result = await generateAvatar({
         name: personalityData.name,
         photoFront: photoFrontBase64,
@@ -122,22 +134,46 @@ export default function CreateAvatar() {
         }
       });
 
-      if (result.success && result.avatarId) {
+      if (result.success && (result.talkId || result.avatarId)) {
+        // We could have either talkId or avatarId depending on implementation
+        const id = result.talkId || result.avatarId || "";
+        
+        // Store the talk ID to pass to VideoCreator
+        setCurrentTalkId(id);
+        
         toast({
           title: "Avatar Created!",
-          description: "Your AI avatar has been successfully created.",
+          description: "Your AI avatar has been successfully created. Processing video...",
         });
-        // Navigate to chat with the new avatar
-        setLocation(`/chat/${result.avatarId}`);
+        
+        // We don't navigate away immediately - we'll wait for the video to be ready
+        // The VideoCreator component will poll for the video URL
+        
       } else {
         throw new Error(result.error || "Failed to create avatar");
       }
     } catch (error) {
       console.error("Error creating avatar:", error);
+
+      // Provide more specific error message based on common issues
+      let errorMessage = error instanceof Error ? error.message : "An unexpected error occurred.";
+      
+      // Check for common error patterns
+      if (errorMessage.includes("network") || errorMessage.includes("timeout")) {
+        errorMessage = "Network error: Please check your internet connection and try again.";
+      } else if (errorMessage.toLowerCase().includes("unauthorized") || errorMessage.includes("auth")) {
+        errorMessage = "Authorization error: The service token may have expired.";
+      } else if (errorMessage.includes("too large") || errorMessage.includes("size")) {
+        errorMessage = "The image size is too large. Please try a smaller image.";
+      } else if (errorMessage.includes("format")) {
+        errorMessage = "Unsupported image format. Please use JPEG or PNG.";
+      }
+      
       toast({
         title: "Creation Failed",
-        description: error instanceof Error ? error.message : "An unexpected error occurred.",
-        variant: "destructive"
+        description: errorMessage,
+        variant: "destructive",
+        duration: 6000, // Show longer for error messages
       });
     } finally {
       setIsSubmitting(false);
@@ -350,21 +386,52 @@ export default function CreateAvatar() {
 
             {/* Step Content - Review */}
             {currentStep === "review" && personalityData && (
-              <Review
-                name={personalityData.name}
-                gender={personalityData.gender}
-                isDeceased={personalityData.isDeceased}
-                biography={personalityData.biography}
-                photoFrontUrl={photoFrontUrl}
-                photoSideUrl={photoSideUrl}
-                photoAngleUrl={photoAngleUrl}
-                audioUrl={audioUrl}
-                personalityTraits={personalityData.personalityTraits}
-                memoryTopics={personalityData.memoryTopics}
-                onSubmit={handleCreateAvatar}
-                onBack={goToPreviousStep}
-                isSubmitting={isSubmitting}
-              />
+              <>
+                <Review
+                  name={personalityData.name}
+                  gender={personalityData.gender}
+                  isDeceased={personalityData.isDeceased}
+                  biography={personalityData.biography}
+                  photoFrontUrl={photoFrontUrl}
+                  photoSideUrl={photoSideUrl}
+                  photoAngleUrl={photoAngleUrl}
+                  audioUrl={audioUrl}
+                  personalityTraits={personalityData.personalityTraits}
+                  memoryTopics={personalityData.memoryTopics}
+                  onSubmit={handleCreateAvatar}
+                  onBack={goToPreviousStep}
+                  isSubmitting={isSubmitting}
+                />
+                
+                {/* Add VideoCreator component to display the video when ready */}
+                {currentTalkId && (
+                  <div className="mt-8 p-6 bg-white rounded-xl shadow-soft">
+                    <h3 className="text-lg font-medium text-neutral-800 mb-4">Avatar Preview</h3>
+                    <p className="text-neutral-600 mb-4">Your AI avatar video is being processed. This may take a few moments.</p>
+                    
+                    <VideoCreator 
+                      talkId={currentTalkId} 
+                      className="mt-4"
+                      onVideoReady={(url) => {
+                        toast({
+                          title: "Video Ready!",
+                          description: "Your AI avatar video is ready to view.",
+                        });
+                      }}
+                    />
+                    
+                    {/* Button to continue to chat once avatar is created */}
+                    <div className="mt-6 flex justify-center">
+                      <button
+                        className="bg-primary hover:bg-primary-dark text-white py-2 px-6 rounded-lg transition duration-200"
+                        onClick={() => currentTalkId && setLocation(`/chat/${currentTalkId}`)}
+                      >
+                        Continue to Chat with Your Avatar
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </CardContent>
         </Card>
