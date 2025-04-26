@@ -1,6 +1,7 @@
 import { apiRequest } from "./queryClient";
 import type { Express } from "express";
 import axios from "axios";
+import { c } from "node_modules/vite/dist/node/types.d-aGj9QkWt";
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 
 // interface GenerateAvatarResponse {
@@ -17,7 +18,10 @@ interface DIdTalkRequest {
   };
   webhook?: string; // Make webhook optional
 }
-
+interface DIdAnimationRequest {
+  source_url: string;
+  driver_url: string;
+}
 interface DIdTalkResponse {
   id: string;
   created_at: string;
@@ -101,10 +105,12 @@ export async function generateAvatar(avatarData: {
   };
 }): Promise<GenerateAvatarResponse> {
   const apiUrl = "https://api.d-id.com/talks";
+  const apiUrlAnimation = "https://api.d-id.com/animations";
   const authToken = "Basic MzltaG9uZGFAZ21haWwuY29t:JIKFwM79YcQ11abl9acYJ"; // Replace with env var in production
 
   // Use hardcoded image URL as requested
   const hardcodedImageUrl = "https://i.ibb.co/jkJ4cx16/images.jpg";
+  const driverUrl = "bank://nostalgia/"
 
   // D-ID API expects this exact structure
   const requestBody: DIdTalkRequest = {
@@ -114,7 +120,11 @@ export async function generateAvatar(avatarData: {
       input: `Hi, I'm ${avatarData.name}. How can I help you today?`,
     },
   };
-
+ // D-ID API expects this exact structure
+ const requestBodyAnimation: DIdAnimationRequest = {
+  source_url: hardcodedImageUrl,
+  driver_url: driverUrl,
+};
   try {
     console.log("Sending request to D-ID API...");
     console.log("Using hardcoded image URL:", hardcodedImageUrl);
@@ -125,10 +135,16 @@ export async function generateAvatar(avatarData: {
         "Content-Type": "application/json",
       },
     });
-
+    const responseAnimation = await axios.post<DIdTalkResponse>(apiUrlAnimation, requestBodyAnimation, {
+      headers: {
+        Authorization: authToken,
+        "Content-Type": "application/json",
+      },
+    });
     const talkId = response.data.id;
+    const animationId = responseAnimation.data.id;
     console.log("D-ID talk created with ID:", talkId);
-
+    console.log("D-ID animation created with ID:", animationId);
     // Now that we have the talk ID, let's check its initial status
     try {
       // Get initial status - this might already have the result URL in some cases
@@ -195,7 +211,29 @@ export async function getTalkStatus(
     throw error;
   }
 }
+export async function getAnimationtatus(
+  talkId: string
+): Promise<DIdTalkStatusResponse> {
+  const apiUrl = "https://api.d-id.com/animations";
+  const authToken = "Basic MzltaG9uZGFAZ21haWwuY29t:JIKFwM79YcQ11abl9acYJ"; // Replace with env var in production
 
+  try {
+    const response = await axios.get<DIdTalkStatusResponse>(
+      `${apiUrl}/${talkId}`,
+      {
+        headers: {
+          Authorization: authToken,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error("Error getting talk status:", error);
+    throw error;
+  }
+}
 interface SendMessageResponse {
   success: boolean;
   message?: {
