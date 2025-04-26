@@ -15,24 +15,26 @@ type Step = "photos" | "voice" | "context" | "review";
 export default function CreateAvatar() {
   const [location, setLocation] = useLocation();
   const { toast } = useToast();
-  
+
   // Step state
   const [currentStep, setCurrentStep] = useState<Step>("photos");
-  
+
   // Form data state
   const [photoFront, setPhotoFront] = useState<File | null>(null);
   const [photoSide, setPhotoSide] = useState<File | null>(null);
   const [photoAngle, setPhotoAngle] = useState<File | null>(null);
-  
+
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
-  
+
   const [personalityData, setPersonalityData] = useState<any>(null);
-  
+
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+
   // Added state for talk ID - to pass to VideoCreator
-  const [currentTalkId, setCurrentTalkId] = useState<string | null>(null);
-  
+  const [currentTalkId, setCurrentTalkId] = useState<string | null>(
+    "tlk_0Id42kCk4g8YBX9IpAs3Y"
+  );
+
   // Preview URLs for uploaded files
   const [photoFrontUrl, setPhotoFrontUrl] = useState<string | null>(null);
   const [photoSideUrl, setPhotoSideUrl] = useState<string | null>(null);
@@ -97,8 +99,9 @@ export default function CreateAvatar() {
     if (!photoFront || !personalityData) {
       toast({
         title: "Missing Information",
-        description: "Please complete all required fields to create your avatar.",
-        variant: "destructive"
+        description:
+          "Please complete all required fields to create your avatar.",
+        variant: "destructive",
       });
       return;
     }
@@ -114,7 +117,7 @@ export default function CreateAvatar() {
 
       // Log sizes to help debug potential issues
       console.log("Photo Front size (bytes):", photoFrontBase64.length * 0.75); // Approx size in bytes
-      
+
       toast({
         title: "Processing",
         description: "Creating your AI avatar. This may take a moment...",
@@ -130,25 +133,25 @@ export default function CreateAvatar() {
         personalityTraits: personalityData.personalityTraits,
         memories: {
           topics: personalityData.memoryTopics,
-          details: personalityData.memoryDetails
-        }
+          details: personalityData.memoryDetails,
+        },
       });
 
       if (result.success && (result.talkId || result.avatarId)) {
         // We could have either talkId or avatarId depending on implementation
         const id = result.talkId || result.avatarId || "";
-        
+
         // Store the talk ID to pass to VideoCreator
         setCurrentTalkId(id);
-        
+
         toast({
           title: "Avatar Created!",
-          description: "Your AI avatar has been successfully created. Processing video...",
+          description:
+            "Your AI avatar has been successfully created. Processing video...",
         });
-        
+
         // We don't navigate away immediately - we'll wait for the video to be ready
         // The VideoCreator component will poll for the video URL
-        
       } else {
         throw new Error(result.error || "Failed to create avatar");
       }
@@ -156,19 +159,34 @@ export default function CreateAvatar() {
       console.error("Error creating avatar:", error);
 
       // Provide more specific error message based on common issues
-      let errorMessage = error instanceof Error ? error.message : "An unexpected error occurred.";
-      
+      let errorMessage =
+        error instanceof Error
+          ? error.message
+          : "An unexpected error occurred.";
+
       // Check for common error patterns
-      if (errorMessage.includes("network") || errorMessage.includes("timeout")) {
-        errorMessage = "Network error: Please check your internet connection and try again.";
-      } else if (errorMessage.toLowerCase().includes("unauthorized") || errorMessage.includes("auth")) {
-        errorMessage = "Authorization error: The service token may have expired.";
-      } else if (errorMessage.includes("too large") || errorMessage.includes("size")) {
-        errorMessage = "The image size is too large. Please try a smaller image.";
+      if (
+        errorMessage.includes("network") ||
+        errorMessage.includes("timeout")
+      ) {
+        errorMessage =
+          "Network error: Please check your internet connection and try again.";
+      } else if (
+        errorMessage.toLowerCase().includes("unauthorized") ||
+        errorMessage.includes("auth")
+      ) {
+        errorMessage =
+          "Authorization error: The service token may have expired.";
+      } else if (
+        errorMessage.includes("too large") ||
+        errorMessage.includes("size")
+      ) {
+        errorMessage =
+          "The image size is too large. Please try a smaller image.";
       } else if (errorMessage.includes("format")) {
         errorMessage = "Unsupported image format. Please use JPEG or PNG.";
       }
-      
+
       toast({
         title: "Creation Failed",
         description: errorMessage,
@@ -186,15 +204,15 @@ export default function CreateAvatar() {
       const reader = new FileReader();
       reader.readAsDataURL(file);
       reader.onload = () => {
-        if (typeof reader.result === 'string') {
+        if (typeof reader.result === "string") {
           // Remove the data URL prefix (e.g., "data:image/jpeg;base64,")
-          const base64 = reader.result.split(',')[1];
+          const base64 = reader.result.split(",")[1];
           resolve(base64);
         } else {
-          reject(new Error('Failed to convert file to base64'));
+          reject(new Error("Failed to convert file to base64"));
         }
       };
-      reader.onerror = error => reject(error);
+      reader.onerror = (error) => reject(error);
     });
   };
 
@@ -203,15 +221,15 @@ export default function CreateAvatar() {
       const reader = new FileReader();
       reader.readAsDataURL(blob);
       reader.onload = () => {
-        if (typeof reader.result === 'string') {
+        if (typeof reader.result === "string") {
           // Remove the data URL prefix
-          const base64 = reader.result.split(',')[1];
+          const base64 = reader.result.split(",")[1];
           resolve(base64);
         } else {
-          reject(new Error('Failed to convert blob to base64'));
+          reject(new Error("Failed to convert blob to base64"));
         }
       };
-      reader.onerror = error => reject(error);
+      reader.onerror = (error) => reject(error);
     });
   };
 
@@ -219,10 +237,13 @@ export default function CreateAvatar() {
     <section className="py-16 bg-white">
       <div className="container mx-auto px-4 max-w-5xl">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-serif font-medium text-neutral-800 mb-4">Create Your ReConnection</h2>
+          <h2 className="text-3xl font-serif font-medium text-neutral-800 mb-4">
+            Create Your ReConnection
+          </h2>
           <p className="text-lg text-neutral-600 max-w-3xl mx-auto">
-            Our AI technology carefully crafts a digital representation from photos and voice recordings, 
-            allowing meaningful conversations that honor your loved one's memory.
+            Our AI technology carefully crafts a digital representation from
+            photos and voice recordings, allowing meaningful conversations that
+            honor your loved one's memory.
           </p>
         </div>
 
@@ -230,35 +251,111 @@ export default function CreateAvatar() {
           {/* Step Indicator */}
           <div className="flex items-center justify-center mb-8">
             <div className="flex items-center w-full max-w-3xl">
-              <div className={`flex items-center flex-1 relative ${currentStep === "photos" ? "text-primary" : ""}`}>
-                <div className={`w-10 h-10 rounded-full ${currentStep === "photos" || currentStep === "voice" || currentStep === "context" || currentStep === "review" ? "bg-primary text-white" : "bg-neutral-300 text-neutral-600"} flex items-center justify-center font-medium z-10`}>
+              <div
+                className={`flex items-center flex-1 relative ${
+                  currentStep === "photos" ? "text-primary" : ""
+                }`}
+              >
+                <div
+                  className={`w-10 h-10 rounded-full ${
+                    currentStep === "photos" ||
+                    currentStep === "voice" ||
+                    currentStep === "context" ||
+                    currentStep === "review"
+                      ? "bg-primary text-white"
+                      : "bg-neutral-300 text-neutral-600"
+                  } flex items-center justify-center font-medium z-10`}
+                >
                   1
                 </div>
-                <div className={`h-1 ${currentStep === "photos" || currentStep === "voice" || currentStep === "context" || currentStep === "review" ? "bg-primary" : "bg-neutral-300"} absolute left-0 right-0 z-0`}></div>
-                <span className="absolute whitespace-nowrap mt-16 -ml-4 text-sm font-medium text-neutral-700">Upload Photos</span>
+                <div
+                  className={`h-1 ${
+                    currentStep === "photos" ||
+                    currentStep === "voice" ||
+                    currentStep === "context" ||
+                    currentStep === "review"
+                      ? "bg-primary"
+                      : "bg-neutral-300"
+                  } absolute left-0 right-0 z-0`}
+                ></div>
+                <span className="absolute whitespace-nowrap mt-16 -ml-4 text-sm font-medium text-neutral-700">
+                  Upload Photos
+                </span>
               </div>
-              
-              <div className={`flex items-center flex-1 relative ${currentStep === "voice" ? "text-primary" : ""}`}>
-                <div className={`w-10 h-10 rounded-full ${currentStep === "voice" || currentStep === "context" || currentStep === "review" ? "bg-primary text-white" : "bg-neutral-300 text-neutral-600"} flex items-center justify-center font-medium z-10`}>
+
+              <div
+                className={`flex items-center flex-1 relative ${
+                  currentStep === "voice" ? "text-primary" : ""
+                }`}
+              >
+                <div
+                  className={`w-10 h-10 rounded-full ${
+                    currentStep === "voice" ||
+                    currentStep === "context" ||
+                    currentStep === "review"
+                      ? "bg-primary text-white"
+                      : "bg-neutral-300 text-neutral-600"
+                  } flex items-center justify-center font-medium z-10`}
+                >
                   2
                 </div>
-                <div className={`h-1 ${currentStep === "voice" || currentStep === "context" || currentStep === "review" ? "bg-primary" : "bg-neutral-300"} absolute left-0 right-0 z-0`}></div>
-                <span className="absolute whitespace-nowrap mt-16 -ml-4 text-sm font-medium text-neutral-500">Add Voice</span>
+                <div
+                  className={`h-1 ${
+                    currentStep === "voice" ||
+                    currentStep === "context" ||
+                    currentStep === "review"
+                      ? "bg-primary"
+                      : "bg-neutral-300"
+                  } absolute left-0 right-0 z-0`}
+                ></div>
+                <span className="absolute whitespace-nowrap mt-16 -ml-4 text-sm font-medium text-neutral-500">
+                  Add Voice
+                </span>
               </div>
-              
-              <div className={`flex items-center flex-1 relative ${currentStep === "context" ? "text-primary" : ""}`}>
-                <div className={`w-10 h-10 rounded-full ${currentStep === "context" || currentStep === "review" ? "bg-primary text-white" : "bg-neutral-300 text-neutral-600"} flex items-center justify-center font-medium z-10`}>
+
+              <div
+                className={`flex items-center flex-1 relative ${
+                  currentStep === "context" ? "text-primary" : ""
+                }`}
+              >
+                <div
+                  className={`w-10 h-10 rounded-full ${
+                    currentStep === "context" || currentStep === "review"
+                      ? "bg-primary text-white"
+                      : "bg-neutral-300 text-neutral-600"
+                  } flex items-center justify-center font-medium z-10`}
+                >
                   3
                 </div>
-                <div className={`h-1 ${currentStep === "context" || currentStep === "review" ? "bg-primary" : "bg-neutral-300"} absolute left-0 right-0 z-0`}></div>
-                <span className="absolute whitespace-nowrap mt-16 -ml-8 text-sm font-medium text-neutral-500">Provide Context</span>
+                <div
+                  className={`h-1 ${
+                    currentStep === "context" || currentStep === "review"
+                      ? "bg-primary"
+                      : "bg-neutral-300"
+                  } absolute left-0 right-0 z-0`}
+                ></div>
+                <span className="absolute whitespace-nowrap mt-16 -ml-8 text-sm font-medium text-neutral-500">
+                  Provide Context
+                </span>
               </div>
-              
-              <div className={`flex items-center relative ${currentStep === "review" ? "text-primary" : ""}`}>
-                <div className={`w-10 h-10 rounded-full ${currentStep === "review" ? "bg-primary text-white" : "bg-neutral-300 text-neutral-600"} flex items-center justify-center font-medium z-10`}>
+
+              <div
+                className={`flex items-center relative ${
+                  currentStep === "review" ? "text-primary" : ""
+                }`}
+              >
+                <div
+                  className={`w-10 h-10 rounded-full ${
+                    currentStep === "review"
+                      ? "bg-primary text-white"
+                      : "bg-neutral-300 text-neutral-600"
+                  } flex items-center justify-center font-medium z-10`}
+                >
                   4
                 </div>
-                <span className="absolute whitespace-nowrap mt-16 -ml-4 text-sm font-medium text-neutral-500">Review</span>
+                <span className="absolute whitespace-nowrap mt-16 -ml-4 text-sm font-medium text-neutral-500">
+                  Review
+                </span>
               </div>
             </div>
           </div>
@@ -268,12 +365,15 @@ export default function CreateAvatar() {
             {currentStep === "photos" && (
               <div className="space-y-6">
                 <div className="text-center mb-6">
-                  <h3 className="text-2xl font-serif text-neutral-800 mb-2">Upload Photos</h3>
+                  <h3 className="text-2xl font-serif text-neutral-800 mb-2">
+                    Upload Photos
+                  </h3>
                   <p className="text-neutral-600">
-                    Please provide 3 different angles of your loved one's face for the best results.
+                    Please provide 3 different angles of your loved one's face
+                    for the best results.
                   </p>
                 </div>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <PhotoUpload
                     label="Front View"
@@ -281,14 +381,14 @@ export default function CreateAvatar() {
                     onFileChange={handlePhotoFrontChange}
                     previewUrl={photoFrontUrl}
                   />
-                  
+
                   <PhotoUpload
                     label="Side View"
                     description="Profile view showing the side of the face"
                     onFileChange={handlePhotoSideChange}
                     previewUrl={photoSideUrl}
                   />
-                  
+
                   <PhotoUpload
                     label="Angled View"
                     description="Slightly turned face (3/4 view)"
@@ -296,14 +396,16 @@ export default function CreateAvatar() {
                     previewUrl={photoAngleUrl}
                   />
                 </div>
-                
+
                 <div className="bg-neutral-50 rounded-lg p-4 border border-neutral-200">
                   <div className="flex items-start">
                     <div className="mr-3 mt-1 text-info">
                       <i className="ri-information-line"></i>
                     </div>
                     <div>
-                      <h4 className="text-sm font-medium text-neutral-800">Photo Guidelines</h4>
+                      <h4 className="text-sm font-medium text-neutral-800">
+                        Photo Guidelines
+                      </h4>
                       <ul className="text-xs text-neutral-600 mt-1 list-disc pl-4 space-y-1">
                         <li>Clear, well-lit photos without strong shadows</li>
                         <li>Neutral expression or natural smile</li>
@@ -313,9 +415,9 @@ export default function CreateAvatar() {
                     </div>
                   </div>
                 </div>
-                
+
                 <div className="flex justify-end pt-4">
-                  <button 
+                  <button
                     className="bg-primary hover:bg-primary-dark text-white py-2 px-6 rounded-lg transition duration-200"
                     onClick={goToNextStep}
                     disabled={!photoFront} // At least front photo is required
@@ -330,26 +432,29 @@ export default function CreateAvatar() {
             {currentStep === "voice" && (
               <div className="space-y-6">
                 <div className="text-center mb-6">
-                  <h3 className="text-2xl font-serif text-neutral-800 mb-2">Add Voice Recording</h3>
+                  <h3 className="text-2xl font-serif text-neutral-800 mb-2">
+                    Add Voice Recording
+                  </h3>
                   <p className="text-neutral-600">
-                    A voice sample helps create a more authentic representation of your loved one.
+                    A voice sample helps create a more authentic representation
+                    of your loved one.
                   </p>
                 </div>
-                
+
                 <AudioUpload
                   onAudioRecorded={handleAudioRecorded}
                   audioUrl={audioUrl}
                 />
-                
+
                 <div className="flex justify-between pt-4">
-                  <button 
+                  <button
                     className="border border-neutral-300 bg-white text-neutral-700 py-2 px-6 rounded-lg transition duration-200"
                     onClick={goToPreviousStep}
                   >
                     Back to Photos
                   </button>
-                  
-                  <button 
+
+                  <button
                     className="bg-primary hover:bg-primary-dark text-white py-2 px-6 rounded-lg transition duration-200"
                     onClick={goToNextStep}
                   >
@@ -363,18 +468,19 @@ export default function CreateAvatar() {
             {currentStep === "context" && (
               <div className="space-y-6">
                 <div className="text-center mb-6">
-                  <h3 className="text-2xl font-serif text-neutral-800 mb-2">Provide Context</h3>
+                  <h3 className="text-2xl font-serif text-neutral-800 mb-2">
+                    Provide Context
+                  </h3>
                   <p className="text-neutral-600">
-                    Share information about your loved one to help create a meaningful avatar.
+                    Share information about your loved one to help create a
+                    meaningful avatar.
                   </p>
                 </div>
-                
-                <ContextForm
-                  onComplete={handlePersonalitySubmit}
-                />
-                
+
+                <ContextForm onComplete={handlePersonalitySubmit} />
+
                 <div className="flex justify-start pt-4">
-                  <button 
+                  <button
                     className="border border-neutral-300 bg-white text-neutral-700 py-2 px-6 rounded-lg transition duration-200"
                     onClick={goToPreviousStep}
                   >
@@ -402,15 +508,20 @@ export default function CreateAvatar() {
                   onBack={goToPreviousStep}
                   isSubmitting={isSubmitting}
                 />
-                
+
                 {/* Add VideoCreator component to display the video when ready */}
                 {currentTalkId && (
                   <div className="mt-8 p-6 bg-white rounded-xl shadow-soft">
-                    <h3 className="text-lg font-medium text-neutral-800 mb-4">Avatar Preview</h3>
-                    <p className="text-neutral-600 mb-4">Your AI avatar video is being processed. This may take a few moments.</p>
-                    
-                    <VideoCreator 
-                      talkId={currentTalkId} 
+                    <h3 className="text-lg font-medium text-neutral-800 mb-4">
+                      Avatar Preview
+                    </h3>
+                    <p className="text-neutral-600 mb-4">
+                      Your AI avatar video is being processed. This may take a
+                      few moments.
+                    </p>
+
+                    <VideoCreator
+                      talkId={currentTalkId}
                       className="mt-4"
                       onVideoReady={(url) => {
                         toast({
@@ -419,12 +530,14 @@ export default function CreateAvatar() {
                         });
                       }}
                     />
-                    
+
                     {/* Button to continue to chat once avatar is created */}
                     <div className="mt-6 flex justify-center">
                       <button
                         className="bg-primary hover:bg-primary-dark text-white py-2 px-6 rounded-lg transition duration-200"
-                        onClick={() => currentTalkId && setLocation(`/chat/${currentTalkId}`)}
+                        onClick={() =>
+                          currentTalkId && setLocation(`/chat/${currentTalkId}`)
+                        }
                       >
                         Continue to Chat with Your Avatar
                       </button>

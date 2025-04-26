@@ -54,36 +54,34 @@ type GenerateAvatarResponse = {
  */
 export async function pollForTalkCompletion(
   talkId: string,
-  authToken: string,
+  authToken: string
 ): Promise<any> {
   const apiUrl = "https://api.d-id.com/talks";
 
-      try {
-        const response = await axios.get<DIdTalkStatusResponse>(
-          `${apiUrl}/${talkId}`,
-          {
-            headers: {
-              Authorization: authToken,
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        if (response.data.status === "done" && response.data.result_url) {
-          // Success - we have the video URL
-          return response.data.result_url;
-           // This return is important to exit the function
-        } 
-        else{
-          return null;
-        }
-
-      } catch (error) {
-        console.error("Error checking initial status:", error);
-        throw error;
+  try {
+    const response = await axios.get<DIdTalkStatusResponse>(
+      `${apiUrl}/${talkId}`,
+      {
+        headers: {
+          Authorization: authToken,
+          "Content-Type": "application/json",
+        },
       }
-    };
+    );
 
+    console.log("response", response);
+    if (response.data.status === "done" && response.data.result_url) {
+      // Success - we have the video URL
+      return response.data.result_url;
+      // This return is important to exit the function
+    } else {
+      return null;
+    }
+  } catch (error) {
+    console.error("Error checking initial status:", error);
+    throw error;
+  }
+}
 
 export async function generateAvatar(avatarData: {
   name: string;
@@ -149,7 +147,6 @@ export async function generateAvatar(avatarData: {
         resultUrl: statusResponse.result_url,
       };
     } catch (statusError) {
-    
       // Still return success with talkId even if status check fails
       return {
         success: true,

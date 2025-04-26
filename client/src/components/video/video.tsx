@@ -58,20 +58,20 @@ const VideoCreator = ({
 
         // If still processing, start polling
         console.log("Video still processing, starting polling...");
-        
+
         const interval = setInterval(async () => {
           try {
             const resultUrl = await pollForTalkCompletion(id, authToken);
-    
+
             if (resultUrl) {
               setVideoUrl(resultUrl);
-              clearInterval(interval);	
+              clearInterval(interval);
             }
           } catch (error) {
             clearInterval(interval);
           }
-        }, 5000); // poll every 1 second
-        
+        }, 5000); // poll every 5 second
+
         // if (onVideoReady) {
         //   onVideoReady(resultUrl);
         // }
