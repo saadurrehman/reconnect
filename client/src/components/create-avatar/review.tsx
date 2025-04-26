@@ -90,16 +90,7 @@ export default function Review({
                       <img src={photoFrontUrl} alt="Front view" className="w-full h-full object-cover" />
                     </div>
                   )}
-                  {photoSideUrl && (
-                    <div className="aspect-square rounded-md overflow-hidden">
-                      <img src={photoSideUrl} alt="Side view" className="w-full h-full object-cover" />
-                    </div>
-                  )}
-                  {photoAngleUrl && (
-                    <div className="aspect-square rounded-md overflow-hidden">
-                      <img src={photoAngleUrl} alt="Angle view" className="w-full h-full object-cover" />
-                    </div>
-                  )}
+              
                 </div>
               </div>
               
@@ -198,14 +189,14 @@ export default function Review({
                     <p className="text-xs text-neutral-500 mb-1">Photo Analysis:</p>
                     <div className="flex items-center">
                       <div className="h-5 w-5 mr-2">
-                        {photoFrontUrl && photoSideUrl && photoAngleUrl ? (
+                        {photoFrontUrl ? (
                           <i className="ri-checkbox-circle-fill text-green-500"></i>
                         ) : (
                           <i className="ri-error-warning-fill text-amber-500"></i>
                         )}
                       </div>
                       <p className="text-sm">
-                        {photoFrontUrl && photoSideUrl && photoAngleUrl
+                        {photoFrontUrl
                           ? "All required photos provided"
                           : "Some photos missing (avatar may be limited)"}
                       </p>

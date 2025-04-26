@@ -29,7 +29,7 @@ const VideoCreator = ({
     try {
       // First check the current status
       const statusResult = await getTalkStatus(id);
-      debugger;
+      // debugger;
       console.log("Current talk status:", statusResult);
 
       if (statusResult.status === "done" && statusResult.result_url) {
@@ -60,7 +60,7 @@ const VideoCreator = ({
       const pollingInterval = setInterval(async () => {
         try {
           const pollingResult = await pollForTalkCompletion(id, authToken);
-          debugger;
+          // debugger;
           console.log("Polling result:", pollingResult);
 
           if (pollingResult) {
@@ -84,7 +84,7 @@ const VideoCreator = ({
           setError("Failed during polling. Please try again.");
           setIsLoading(false);
         }
-      }, 10000);
+      }, 25000);
     } catch (err) {
       console.error("Failed to get video URL:", err);
     } finally {
@@ -126,7 +126,7 @@ const VideoCreator = ({
       {isLoading && !videoUrl && (
         <div className="flex justify-center py-4">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-          <span className="ml-2">Processing video... (ID: {talkId})</span>
+          <span className="ml-2">Processing video...</span>
         </div>
       )}
 

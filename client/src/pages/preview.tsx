@@ -18,12 +18,17 @@ export default function Preview() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-1">
-            <video
-              src={videoUrl}
-              autoPlay
-              muted
-              style={{ width: "100%", height: "auto" }}
-            />
+        <video
+          key={videoUrl} // Add key to force re-render when URL changes
+          src={videoUrl}
+          controls
+          autoPlay
+          className="w-full max-w-md mt-4 rounded-lg shadow-md"
+          onError={(e) => {
+            console.error("Video error:", e);
+          }}
+        />
+      
           </div>
         </div>
       </div>

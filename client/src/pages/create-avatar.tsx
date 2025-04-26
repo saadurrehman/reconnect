@@ -31,9 +31,7 @@ export default function CreateAvatar() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Added state for talk ID - to pass to VideoCreator
-  const [currentTalkId, setCurrentTalkId] = useState<string | null>(
-    "tlk_0Id42kCk4g8YBX9IpAs3Y"
-  );
+  const [currentTalkId, setCurrentTalkId] = useState<string | null>("");
 
   // Preview URLs for uploaded files
   const [photoFrontUrl, setPhotoFrontUrl] = useState<string | null>(null);
@@ -374,26 +372,12 @@ export default function CreateAvatar() {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-1">
                   <PhotoUpload
                     label="Front View"
                     description="Direct face view with good lighting"
                     onFileChange={handlePhotoFrontChange}
                     previewUrl={photoFrontUrl}
-                  />
-
-                  <PhotoUpload
-                    label="Side View"
-                    description="Profile view showing the side of the face"
-                    onFileChange={handlePhotoSideChange}
-                    previewUrl={photoSideUrl}
-                  />
-
-                  <PhotoUpload
-                    label="Angled View"
-                    description="Slightly turned face (3/4 view)"
-                    onFileChange={handlePhotoAngleChange}
-                    previewUrl={photoAngleUrl}
                   />
                 </div>
 
