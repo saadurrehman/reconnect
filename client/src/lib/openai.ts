@@ -3,8 +3,12 @@ import type { Express } from "express";
 import axios from "axios";
 import { c } from "node_modules/vite/dist/node/types.d-aGj9QkWt";
 import { getAnimation, getAvatar } from "./dummyResponse";
+// import {uploadToS3} from "./s3";
+// import * as dotenv from 'dotenv';
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const DUMMY_RESPONSE = true;
+// dotenv.config();
+// console.log(process.env); // Check if BucketName appears
 // interface GenerateAvatarResponse {
 //   success: boolean;
 //   avatarId?: number;
@@ -123,8 +127,6 @@ export async function pollForAnimationCompletion(
 export async function generateAvatarWithAnimation(avatarData: {
   name: string;
   photoFront: string;
-  photoSide: string;
-  photoAngle: string;
   voiceRecording: string;
   biography: string;
   personalityTraits: {
@@ -140,6 +142,7 @@ export async function generateAvatarWithAnimation(avatarData: {
   if (DUMMY_RESPONSE) {
     return new Promise((resolve) => {
       setTimeout(() => {
+        // uploadToS3("avatarimages-123455",avatarData.name,avatarData.photoFront)
         resolve({
           success: true,
           talkId: "tlk_0Id42kCk4g8YBX9IpAs3Y",
@@ -314,8 +317,8 @@ export async function generateAvatar(avatarData: {
       };
     } catch (statusError) {
       // Still return success with talkId even if status check fails
-      return {
-        success: true,
+    return {
+      success: true,
         talkId: talkId,
         avatarId: talkId, // Added for backward compatibility
       };
@@ -419,12 +422,12 @@ export async function sendMessage(
       "POST",
       `/api/conversations/${conversationId}/messages`,
       {
-        avatarId,
-        content,
+      avatarId,
+      content,
         isUser: true,
       }
     );
-
+    
     const data = await response.json();
     return {
       success: true,
@@ -477,7 +480,7 @@ export async function createConversation(
       avatarId,
       title,
     });
-
+    
     const data = await response.json();
     return data.id;
   } catch (error) {

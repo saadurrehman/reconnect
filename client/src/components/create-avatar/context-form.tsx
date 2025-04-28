@@ -13,6 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 const personalitySchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
+  personName: z.string().min(2, { message: "Name must be at least 2 characters." }),
+  relation: z.string().min(2, { message: "Your relation with the person" }),
   gender: z.enum(['male', 'female', 'non-binary', 'other'], {
     required_error: "Please select a gender",
   }),
@@ -20,6 +22,7 @@ const personalitySchema = z.object({
     required_error: "Please specify if the person is deceased or alive",
   }),
   biography: z.string().min(50, { message: "Please provide at least 50 characters of biographical information." }),
+  history: z.string().min(50, { message: "Include information about your memories with the person" }),
   personalityTraits: z.object({
     humor: z.number().min(1).max(5),
     expressiveness: z.number().min(1).max(5),
@@ -46,9 +49,12 @@ export default function ContextForm({ onComplete }: ContextFormProps) {
     resolver: zodResolver(personalitySchema),
     defaultValues: {
       name: "",
+      personName:"",
+      relation:"",
       gender: "male",
       isDeceased: true,
       biography: "",
+      history:"",
       personalityTraits: {
         humor: 3,
         expressiveness: 3,
@@ -85,6 +91,57 @@ export default function ContextForm({ onComplete }: ContextFormProps) {
                   <FormControl>
                     <Input placeholder="Full name of your loved one" {...field} />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="personName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Your Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Your Full name" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+
+             <FormField
+              control={form.control}
+              name="relation"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Your Relation</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Your relation with the person" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+           
+
+          <FormField
+              control={form.control}
+              name="history"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Your history with the person </FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Provide your beautiful memories with the person" 
+                      className="min-h-[150px]"
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Include information about your memories with the person
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

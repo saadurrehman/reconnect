@@ -2,9 +2,10 @@ import AWS from "aws-sdk";
 
 // Configure AWS
 AWS.config.update({
-  region: "your-region",
-  accessKeyId: "your-access-key-id",
-  secretAccessKey: "your-secret-access-key",
+  //https://avatarimages-123455.s3.eu-north-1.amazonaws.com/pexels-photo-614810.jpg?X-Amz-Algorithm=AWS4[…]ders=host&response-content-disposition=inline
+  region: process.env.AWS_REGION,
+  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
 });
 
 // Create an S3 instance
