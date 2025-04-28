@@ -1,8 +1,13 @@
-import { useRoute, useLocation } from "wouter";
+import Conversation from "@/components/chat/conversation";
+import { useState } from "react";
 
 export default function Preview() {
   const videoUrl = localStorage.getItem("video") || "";
+  const animationUrl = localStorage.getItem("animationUrl") || "";
 
+  const [isVideoEnded, setIsVideoEnded] = useState(false);
+
+  const handleSendMessage = () => {};
   return (
     <section className="py-16 bg-neutral-100">
       <div className="container mx-auto px-4 max-w-5xl">
@@ -16,21 +21,48 @@ export default function Preview() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-1">
-        <video
-          key={videoUrl} // Add key to force re-render when URL changes
-          src={videoUrl}
-          controls
-          autoPlay
-          className="w-full max-w-md mt-4 rounded-lg shadow-md"
-          onError={(e) => {
-            console.error("Video error:", e);
-          }}
-        />
-      
-          </div>
+        <div
+          className="relative w-full max-w-md mx-auto rounded-lg shadow-md overflow-hidden"
+          style={{ aspectRatio: "16/9" }}
+        >
+          <video
+            key={videoUrl}
+            src={videoUrl}
+            controls
+            autoPlay
+            className={`absolute top-0 left-0 w-full h-full transition-opacity duration-500 ${
+              isVideoEnded ? "opacity-0" : "opacity-100"
+            }`}
+            onEnded={() => {
+              setIsVideoEnded(true);
+            }}
+            onError={(e) => {
+              console.error("Video error:", e);
+            }}
+          />
+
+          {isVideoEnded && (
+            <video
+              key={animationUrl}
+              src={animationUrl}
+              autoPlay
+              loop
+              muted
+              className="absolute top-0 left-0 w-full h-full opacity-100 transition-opacity duration-500"
+              onError={(e) => {
+                console.error("Animation error:", e);
+              }}
+            />
+          )}
         </div>
+      </div>
+      <div className="mt-5">
+        <Conversation
+          messages={[]}
+          avatarName={"Saad"}
+          isProcessing={false}
+          onSendMessage={handleSendMessage}
+        />
       </div>
     </section>
   );

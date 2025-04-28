@@ -6,7 +6,7 @@ import PhotoUpload from "@/components/create-avatar/photo-upload";
 import AudioUpload from "@/components/create-avatar/audio-upload";
 import ContextForm from "@/components/create-avatar/context-form";
 import Review from "@/components/create-avatar/review";
-import { generateAvatar } from "@/lib/openai";
+import { generateAvatar, generateAvatarWithAnimation } from "@/lib/openai";
 import VideoCreator from "@/components/create-avatar/video-creator";
 
 // Define step types for type safety
@@ -32,6 +32,7 @@ export default function CreateAvatar() {
 
   // Added state for talk ID - to pass to VideoCreator
   const [currentTalkId, setCurrentTalkId] = useState<string | null>("");
+  const [currentAnimationId, setCurrentAnimationId] = useState<string>("");
 
   // Preview URLs for uploaded files
   const [photoFrontUrl, setPhotoFrontUrl] = useState<string | null>(null);
@@ -121,7 +122,7 @@ export default function CreateAvatar() {
         description: "Creating your AI avatar. This may take a moment...",
       });
 
-      const result = await generateAvatar({
+      const result = await generateAvatarWithAnimation({
         name: personalityData.name,
         photoFront: photoFrontBase64,
         photoSide: photoSideBase64,
@@ -135,12 +136,17 @@ export default function CreateAvatar() {
         },
       });
 
-      if (result.success && (result.talkId || result.avatarId)) {
+      if (
+        result.success &&
+        (result.talkId || result.avatarId) &&
+        result.animationId
+      ) {
         // We could have either talkId or avatarId depending on implementation
         const id = result.talkId || result.avatarId || "";
 
         // Store the talk ID to pass to VideoCreator
         setCurrentTalkId(id);
+        setCurrentAnimationId(result.animationId);
 
         toast({
           title: "Avatar Created!",
@@ -505,6 +511,7 @@ export default function CreateAvatar() {
                     </p>
 
                     <VideoCreator
+                      animationId={currentAnimationId}
                       talkId={currentTalkId}
                       className="mt-4"
                       onVideoReady={(url) => {

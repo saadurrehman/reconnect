@@ -1,20 +1,28 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { getTalkStatus, pollForTalkCompletion } from "@/lib/openai";
+import {
+  getAnimationStatus,
+  getTalkStatus,
+  pollForAnimationCompletion,
+  pollForTalkCompletion,
+} from "@/lib/openai";
 import { useLocation } from "wouter";
 
 interface VideoCreatorProps {
   talkId?: string;
+  animationId?: string;
   onVideoReady?: (url: string) => void;
   className?: string;
   maxRetries?: number;
 }
 
 const VideoCreator = ({
+  animationId,
   talkId,
   onVideoReady,
   className = "",
 }: VideoCreatorProps) => {
   const [, navigate] = useLocation();
+  const [animationUrl, setAnimationUrl] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +102,72 @@ const VideoCreator = ({
     }
   };
 
+  const fetchAnimation = async (id: string) => {
+    setIsLoading(true);
+    setError(null);
+
+    const authToken = "Basic MzltaG9uZGFAZ21haWwuY29t:JIKFwM79YcQ11abl9acYJ"; // Replace with env var in production
+
+    try {
+      // First check the current status
+      const statusResult = await getAnimationStatus(id);
+      // debugger;
+      console.log("Current talk status:", statusResult);
+
+      if (statusResult.status === "done" && statusResult.result_url) {
+        // Already complete
+        const resultUrl = statusResult.result_url;
+        console.log("Video is ready! URL:", resultUrl);
+
+        // Update both state and ref
+        setAnimationUrl(resultUrl);
+
+        // Only call onVideoReady if it hasn't been called before
+
+        localStorage.setItem("animationUrl", resultUrl);
+        setIsLoading(false);
+        return;
+      } else if (statusResult.status === "error") {
+        throw new Error(
+          `D-ID processing error: ${
+            statusResult.error?.description || "Unknown error"
+          }`
+        );
+      }
+
+      console.log("Animation still processing, starting polling...");
+      const pollingInterval = setInterval(async () => {
+        try {
+          const pollingResult = await pollForAnimationCompletion(id, authToken);
+          // debugger;
+          console.log("Polling result:", pollingResult);
+
+          if (pollingResult) {
+            console.log("Polling completed, got URL:", pollingResult);
+
+            clearInterval(pollingInterval);
+
+            setAnimationUrl(pollingResult);
+
+            setIsLoading(false);
+            localStorage.setItem("animationUrl", pollingResult);
+          }
+        } catch (err) {
+          console.error("Polling failed:", err);
+          clearInterval(pollingInterval);
+          setError("Failed during polling. Please try again.");
+          setIsLoading(false);
+        }
+      }, 25000);
+    } catch (err) {
+      console.error("Failed to get video URL:", err);
+    } finally {
+      setIsLoading(false);
+
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
     // Skip if we don't have a talkId
     if (!talkId) {
@@ -110,7 +184,10 @@ const VideoCreator = ({
     setVideoUrl(null);
     setError(null);
     fetchVideo(talkId);
-  }, [talkId, videoUrl]);
+    if (!localStorage.getItem("animationUrl")) {
+      fetchAnimation(animationId);
+    }
+  }, [talkId, videoUrl, animationId]);
 
   // Function to retry manually
   const handleRetry = () => {
