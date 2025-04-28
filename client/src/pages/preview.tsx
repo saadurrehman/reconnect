@@ -1,10 +1,17 @@
 import Conversation from "@/components/chat/conversation";
-import { useState } from "react";
-
+import { useState,useRef } from "react";
+// import WebcamPreview from './webcam'; // Adjust path as needed
+import Webcam from 'react-webcam';
 export default function Preview() {
   const videoUrl = localStorage.getItem("video") || "";
   const animationUrl = localStorage.getItem("animationUrl") || "";
+  const webcamRef = useRef<Webcam>(null);
+  const [isWebcamActive, setIsWebcamActive] = useState(false);
 
+  // Start/stop webcam
+  const toggleWebcam = () => {
+    setIsWebcamActive(!isWebcamActive);
+  };
   const [isVideoEnded, setIsVideoEnded] = useState(false);
 
   const handleSendMessage = () => {};
@@ -40,7 +47,35 @@ export default function Preview() {
               console.error("Video error:", e);
             }}
           />
-
+    
+    <div className="flex flex-col gap-4">
+      {/* Webcam Preview */}
+      {isWebcamActive ? (
+        <div className="relative rounded-lg overflow-hidden border-2 border-blue-500">
+          
+          <Webcam
+            ref={webcamRef}
+            audio={false}
+            screenshotFormat="image/jpeg"
+            className="w-full h-auto"
+          />
+          <button
+            onClick={toggleWebcam}
+            className="absolute bottom-2 right-2 bg-red-500 text-white px-3 py-1 rounded-md text-sm"
+          >
+            Stop
+          </button>
+        </div>
+      ) : (
+        <button
+          onClick={toggleWebcam}
+          className="bg-blue-500 text-white px-4 py-2 rounded-md"
+        >
+          Start Webcam
+        </button>
+      )}
+    </div>
+     
           {isVideoEnded && (
             <video
               key={animationUrl}
