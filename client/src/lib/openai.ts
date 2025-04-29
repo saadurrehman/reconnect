@@ -318,8 +318,8 @@ export async function generateAvatar(avatarData: {
       };
     } catch (statusError) {
       // Still return success with talkId even if status check fails
-      return {
-        success: true,
+    return {
+      success: true,
         talkId: talkId,
         avatarId: talkId, // Added for backward compatibility
       };
@@ -423,12 +423,12 @@ export async function sendMessage(
       "POST",
       `/api/conversations/${conversationId}/messages`,
       {
-        avatarId,
-        content,
+      avatarId,
+      content,
         isUser: true,
       }
     );
-
+    
     const data = await response.json();
     return {
       success: true,
@@ -481,7 +481,7 @@ export async function createConversation(
       avatarId,
       title,
     });
-
+    
     const data = await response.json();
     return data.id;
   } catch (error) {

@@ -1,104 +1,211 @@
 import Conversation from "@/components/chat/conversation";
-import { useState,useRef } from "react";
-// import WebcamPreview from './webcam'; // Adjust path as needed
-import Webcam from 'react-webcam';
+import { useState, useRef, useEffect } from "react";
+import Webcam from "react-webcam";
+
 export default function Preview() {
   const videoUrl = localStorage.getItem("video") || "";
   const animationUrl = localStorage.getItem("animationUrl") || "";
+  const avatarName = localStorage.getItem("avatarName") || "ReConnection";
   const webcamRef = useRef<Webcam>(null);
-  const [isWebcamActive, setIsWebcamActive] = useState(false);
-
-  // Start/stop webcam
-  const toggleWebcam = () => {
-    setIsWebcamActive(!isWebcamActive);
-  };
+  const [isWebcamActive, setIsWebcamActive] = useState(true); // Webcam starts active by default
   const [isVideoEnded, setIsVideoEnded] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(true); // Chat panel starts open by default
+  const [messages, setMessages] = useState<any[]>([
+    {
+      id: 1,
+      content: `Hello! I'm your ${avatarName} avatar. How can I help you today?`,
+      isUser: false,
+      createdAt: new Date(),
+    },
+  ]);
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  const handleSendMessage = () => {};
+  // Toggle chat panel open/close
+  const toggleChat = () => {
+    setIsChatOpen(!isChatOpen);
+  };
+
+  // Handle sending chat messages
+  const handleSendMessage = (content: string) => {
+    // Add user message
+    const userMessage = {
+      id: messages.length + 1,
+      content,
+      isUser: true,
+      createdAt: new Date(),
+    };
+
+    setMessages((prevMessages) => [...prevMessages, userMessage]);
+
+    // Simulate AI response
+    setIsProcessing(true);
+    setTimeout(() => {
+      const aiMessage = {
+        id: messages.length + 2,
+        content: `I'm glad to see you! You mentioned "${content}" - I'd love to talk more about that.`,
+        isUser: false,
+        createdAt: new Date(),
+      };
+      setMessages((prevMessages) => [...prevMessages, aiMessage]);
+      setIsProcessing(false);
+    }, 1500);
+  };
+
   return (
-    <section className="py-16 bg-neutral-100">
-      <div className="container mx-auto px-4 max-w-5xl">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-serif font-medium text-neutral-800 mb-4">
-            Meaningful Conversations
-          </h2>
-          <p className="text-lg text-neutral-600 max-w-3xl mx-auto">
-            Connect through natural and respectful conversations that feel
-            familiar and provide comfort during difficult moments.
-          </p>
+    <div className="h-screen bg-[#202124] flex flex-col">
+      {/* Main Content Area */}
+      <div className="flex-grow flex overflow-hidden relative">
+        {/* Video Grid - Takes up most of the space */}
+        <div
+          className={`flex-grow ${
+            isChatOpen ? "mr-80" : ""
+          } p-4 flex transition-all duration-300`}
+        >
+          <div className="flex w-full h-full max-h-[90vh]">
+            {/* Avatar Video - Left side (50%) */}
+            <div className="relative rounded-lg overflow-hidden bg-black w-1/2 h-full flex items-center justify-center mr-2">
+              <video
+                key={videoUrl}
+                src={videoUrl}
+                controls
+                autoPlay
+                className={`w-full h-full object-contain transition-opacity duration-500 ${
+                  isVideoEnded ? "opacity-0" : "opacity-100"
+                }`}
+                onEnded={() => {
+                  setIsVideoEnded(true);
+                }}
+                onError={(e) => {
+                  console.error("Video error:", e);
+                }}
+              />
+
+              {isVideoEnded && (
+                <video
+                  key={animationUrl}
+                  src={animationUrl}
+                  autoPlay
+                  loop
+                  muted
+                  className="absolute top-0 left-0 w-full h-full object-contain opacity-100 transition-opacity duration-500"
+                  onError={(e) => {
+                    console.error("Animation error:", e);
+                  }}
+                />
+              )}
+
+              <div className="absolute bottom-4 left-4 text-white bg-black bg-opacity-60 px-2 py-1 rounded-lg text-sm flex items-center">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-4 w-4 mr-1"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span>{avatarName}</span>
+              </div>
+            </div>
+
+            {/* Webcam - Right side (50%) */}
+            <div className="relative rounded-lg overflow-hidden bg-[#3c4043] w-1/2 h-full flex items-center justify-center ml-2">
+              {isWebcamActive ? (
+                <Webcam
+                  ref={webcamRef}
+                  audio={false}
+                  screenshotFormat="image/jpeg"
+                  className="w-full h-full object-cover"
+                  videoConstraints={{
+                    width: 1280,
+                    height: 720,
+                    facingMode: "user",
+                  }}
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-[#3c4043]">
+                  <div className="text-white text-center">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-16 w-16 mx-auto mb-2 text-gray-500"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+                      />
+                    </svg>
+                    <p>Camera is off</p>
+                  </div>
+                </div>
+              )}
+
+              <div className="absolute bottom-4 left-4 text-white bg-black bg-opacity-60 px-2 py-1 rounded-lg text-sm flex items-center">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-4 w-4 mr-1"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span>You</span>
+              </div>
+            </div>
+          </div>
         </div>
 
+        {/* Chat Panel - Right sidebar */}
         <div
-          className="relative w-full max-w-md mx-auto rounded-lg shadow-md overflow-hidden"
-          style={{ aspectRatio: "16/9" }}
+          className={`w-80 bg-white border-l border-[#3c4043] flex flex-col h-full absolute right-0 top-0 bottom-0 z-10 transition-transform duration-300 ${
+            isChatOpen ? "translate-x-0" : "translate-x-full"
+          }`}
         >
-          <video
-            key={videoUrl}
-            src={videoUrl}
-            controls
-            autoPlay
-            className={`absolute top-0 left-0 w-full h-full transition-opacity duration-500 ${
-              isVideoEnded ? "opacity-0" : "opacity-100"
-            }`}
-            onEnded={() => {
-              setIsVideoEnded(true);
-            }}
-            onError={(e) => {
-              console.error("Video error:", e);
-            }}
+          <Conversation
+            messages={messages}
+            avatarName={avatarName}
+            isProcessing={isProcessing}
+            onSendMessage={handleSendMessage}
           />
-    
-    <div className="flex flex-col gap-4">
-      {/* Webcam Preview */}
-      {isWebcamActive ? (
-        <div className="relative rounded-lg overflow-hidden border-2 border-blue-500">
-          
-          <Webcam
-            ref={webcamRef}
-            audio={false}
-            screenshotFormat="image/jpeg"
-            className="w-full h-auto"
-          />
-          <button
-            onClick={toggleWebcam}
-            className="absolute bottom-2 right-2 bg-red-500 text-white px-3 py-1 rounded-md text-sm"
-          >
-            Stop
-          </button>
         </div>
-      ) : (
+
+        {/* Chat toggle button - floating */}
         <button
-          onClick={toggleWebcam}
-          className="bg-blue-500 text-white px-4 py-2 rounded-md"
+          onClick={toggleChat}
+          className={`absolute bottom-6 right-6 p-3 rounded-full shadow-lg z-20 ${
+            isChatOpen
+              ? "bg-[#8ab4f8] text-[#202124]"
+              : "bg-[#3c4043] hover:bg-[#4a4d51] text-white"
+          }`}
+          title="Toggle chat"
         >
-          Start Webcam
-        </button>
-      )}
-    </div>
-     
-          {isVideoEnded && (
-            <video
-              key={animationUrl}
-              src={animationUrl}
-              autoPlay
-              loop
-              muted
-              className="absolute top-0 left-0 w-full h-full opacity-100 transition-opacity duration-500"
-              onError={(e) => {
-                console.error("Animation error:", e);
-              }}
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
             />
-          )}
-        </div>
+          </svg>
+        </button>
       </div>
-      <div className="mt-5">
-        <Conversation
-          messages={[]}
-          avatarName={"Saad"}
-          isProcessing={false}
-          onSendMessage={handleSendMessage}
-        />
-      </div>
-    </section>
+    </div>
   );
 }
