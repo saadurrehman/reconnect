@@ -1,15 +1,20 @@
-import AWS from "aws-sdk";
+import {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+} from "@aws-sdk/client-s3";
+import { Buffer } from "buffer";
+import dotenv from "dotenv";
+dotenv.config();
 
-// Configure AWS
-AWS.config.update({
-  //https://avatarimages-123455.s3.eu-north-1.amazonaws.com/pexels-photo-614810.jpg?X-Amz-Algorithm=AWS4[…]ders=host&response-content-disposition=inline
-  region: process.env.AWS_REGION,
-  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+// Create an S3 Client
+const s3Client = new S3Client({
+  region: "eu-north-1",
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  },
 });
-
-// Create an S3 instance
-const s3 = new AWS.S3();
 
 /**
  * Upload a file to S3
@@ -21,19 +26,27 @@ const s3 = new AWS.S3();
 export async function uploadToS3(
   bucketName: string,
   fileName: string,
-  fileContent: string | Buffer
+  fileContent: string
 ): Promise<string> {
-  const params: AWS.S3.PutObjectRequest = {
+  const base64 = fileContent.replace(/^data:image\/\w+;base64,/, "");
+  const buffer = Buffer.from(base64, "base64");
+
+  const params = {
     Bucket: bucketName,
     Key: fileName,
-    Body: fileContent,
-    ACL: "public-read", // Make file publicly accessible (optional)
+    Body: buffer,
+    ContentEncoding: "base64",
+    ContentType: "image/jpeg",
   };
 
   try {
-    const data = await s3.upload(params).promise();
-    console.log("File uploaded successfully:", data.Location);
-    return data.Location!;
+    const command = new PutObjectCommand(params);
+    await s3Client.send(command);
+
+    // Return the file URL manually because S3 v3 SDK doesn't automatically return Location
+    const fileUrl = `https://${bucketName}.s3.${s3Client.config.region}.amazonaws.com/${fileName}`;
+    console.log("File uploaded successfully:", fileUrl);
+    return fileUrl;
   } catch (error) {
     console.error("Error uploading file:", error);
     throw error;
@@ -50,16 +63,29 @@ export async function readFromS3(
   bucketName: string,
   fileName: string
 ): Promise<string> {
-  const params: AWS.S3.GetObjectRequest = {
+  const getParams = {
     Bucket: bucketName,
     Key: fileName,
   };
 
   try {
-    const data = await s3.getObject(params).promise();
-    if (data.Body) {
+    const command = new GetObjectCommand(getParams);
+    const response = await s3Client.send(command);
+
+    if (response.Body) {
+      const streamToString = (stream: any): Promise<string> =>
+        new Promise((resolve, reject) => {
+          const chunks: any[] = [];
+          stream.on("data", (chunk: any) => chunks.push(chunk));
+          stream.on("error", reject);
+          stream.on("end", () =>
+            resolve(Buffer.concat(chunks).toString("utf-8"))
+          );
+        });
+
+      const content = await streamToString(response.Body);
       console.log("File read successfully");
-      return data.Body.toString("utf-8");
+      return content;
     } else {
       throw new Error("Empty file body");
     }
