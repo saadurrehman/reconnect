@@ -4,15 +4,13 @@ import {
   GetObjectCommand,
 } from "@aws-sdk/client-s3";
 import { Buffer } from "buffer";
-import dotenv from "dotenv";
-dotenv.config();
 
 // Create an S3 Client
 const s3Client = new S3Client({
-  region: "eu-north-1",
+  region: import.meta.env.VITE_AWS_REGION,
   credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    accessKeyId: import.meta.env.VITE_AWS_ACCESS_KEY_ID,
+    secretAccessKey: import.meta.env.VITE_AWS_SECRET_ACCESS_KEY,
   },
 });
 
