@@ -8,6 +8,7 @@ import ContextForm from "@/components/create-avatar/context-form";
 import Review from "@/components/create-avatar/review";
 import { generateAvatar, generateAvatarWithAnimation } from "@/lib/openai";
 import VideoCreator from "@/components/create-avatar/video-creator";
+import { relations } from "drizzle-orm";
 
 // Define step types for type safety
 type Step = "photos" | "voice" | "context" | "review";
@@ -21,8 +22,6 @@ export default function CreateAvatar() {
 
   // Form data state
   const [photoFront, setPhotoFront] = useState<File | null>(null);
-  const [photoSide, setPhotoSide] = useState<File | null>(null);
-  const [photoAngle, setPhotoAngle] = useState<File | null>(null);
 
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
 
@@ -36,8 +35,6 @@ export default function CreateAvatar() {
 
   // Preview URLs for uploaded files
   const [photoFrontUrl, setPhotoFrontUrl] = useState<string | null>(null);
-  const [photoSideUrl, setPhotoSideUrl] = useState<string | null>(null);
-  const [photoAngleUrl, setPhotoAngleUrl] = useState<string | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
 
   // Handle file uploads
@@ -46,15 +43,7 @@ export default function CreateAvatar() {
     setPhotoFrontUrl(URL.createObjectURL(file));
   }, []);
 
-  const handlePhotoSideChange = useCallback((file: File) => {
-    setPhotoSide(file);
-    setPhotoSideUrl(URL.createObjectURL(file));
-  }, []);
 
-  const handlePhotoAngleChange = useCallback((file: File) => {
-    setPhotoAngle(file);
-    setPhotoAngleUrl(URL.createObjectURL(file));
-  }, []);
 
   const handleAudioRecorded = useCallback((blob: Blob) => {
     if (blob.size > 0) {
@@ -110,8 +99,6 @@ export default function CreateAvatar() {
     try {
       // Convert files to base64 for sending to API
       const photoFrontBase64 = await fileToBase64(photoFront);
-      const photoSideBase64 = photoSide ? await fileToBase64(photoSide) : "";
-      const photoAngleBase64 = photoAngle ? await fileToBase64(photoAngle) : "";
       const audioBase64 = audioBlob ? await blobToBase64(audioBlob) : "";
 
       // Log sizes to help debug potential issues
@@ -125,8 +112,6 @@ export default function CreateAvatar() {
       const result = await generateAvatarWithAnimation({
         name: personalityData.name,
         photoFront: photoFrontBase64,
-        photoSide: photoSideBase64,
-        photoAngle: photoAngleBase64,
         voiceRecording: audioBase64,
         biography: personalityData.biography,
         personalityTraits: personalityData.personalityTraits,
@@ -485,12 +470,13 @@ export default function CreateAvatar() {
               <>
                 <Review
                   name={personalityData.name}
+                  personName={personalityData.personName}
                   gender={personalityData.gender}
                   isDeceased={personalityData.isDeceased}
                   biography={personalityData.biography}
                   photoFrontUrl={photoFrontUrl}
-                  photoSideUrl={photoSideUrl}
-                  photoAngleUrl={photoAngleUrl}
+                  history={personalityData.history}
+                  relation={personalityData.relation}
                   audioUrl={audioUrl}
                   personalityTraits={personalityData.personalityTraits}
                   memoryTopics={personalityData.memoryTopics}

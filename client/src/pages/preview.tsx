@@ -1,24 +1,135 @@
 import Conversation from "@/components/chat/conversation";
 import { useState, useRef, useEffect } from "react";
 import Webcam from "react-webcam";
+import { v4 as uuidv4 } from "uuid";
+import { generatePersonalizedGreeting } from "@/lib/queryLlm";
+import { putMessage, getMessagesByAvatarId } from "@/lib/dynamo-service";
+import { createMessagesTable } from "@/lib/dynamo-service";
+import { createSummaryTable } from "@/lib/summary-service";
 
 export default function Preview() {
   const videoUrl = localStorage.getItem("video") || "";
   const animationUrl = localStorage.getItem("animationUrl") || "";
   const avatarName = localStorage.getItem("avatarName") || "ReConnection";
+  const biography = localStorage.getItem("biography") || "";
+  const personName = localStorage.getItem("personName") || "";
+  const personalityTraits = JSON.parse(
+    localStorage.getItem("personalityTraits") ||
+      '{"humor": 3, "expressiveness": 3, "warmth": 3}'
+  );
+  const memoryTopics = JSON.parse(localStorage.getItem("memoryTopics") || "{}");
+  const memoryDetails = localStorage.getItem("memoryDetails") || "";
+
   const webcamRef = useRef<Webcam>(null);
-  const [isWebcamActive, setIsWebcamActive] = useState(true); // Webcam starts active by default
+  const [isWebcamActive, setIsWebcamActive] = useState(true);
   const [isVideoEnded, setIsVideoEnded] = useState(false);
-  const [isChatOpen, setIsChatOpen] = useState(true); // Chat panel starts open by default
-  const [messages, setMessages] = useState<any[]>([
-    {
-      id: 1,
-      content: `Hello! I'm your ${avatarName} avatar. How can I help you today?`,
-      isUser: false,
-      createdAt: new Date(),
-    },
-  ]);
+  const [isChatOpen, setIsChatOpen] = useState(true);
+  const [sessionId, setSessionId] = useState<string>("");
+  const [messages, setMessages] = useState<any[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(true);
+
+  // Create necessary DynamoDB tables on component mount
+  useEffect(() => {
+    const createTables = async () => {
+      try {
+        await createMessagesTable();
+        await createSummaryTable();
+      } catch (error) {
+        console.error("Error creating tables:", error);
+      }
+    };
+
+    createTables();
+  }, []);
+
+  // Initialize chat session and load messages
+  useEffect(() => {
+    const initializeChat = async () => {
+      setIsInitializing(true);
+
+      try {
+        // Check if we have a session ID in localStorage
+        let currentSessionId = localStorage.getItem("chatSessionId");
+
+        // If no session ID, create one
+        if (!currentSessionId) {
+          currentSessionId = uuidv4();
+          localStorage.setItem("chatSessionId", currentSessionId);
+        }
+
+        setSessionId(currentSessionId);
+
+        // Attempt to load existing messages
+        const existingMessages = await getMessagesByAvatarId(currentSessionId);
+
+        if (existingMessages && existingMessages.length > 0) {
+          // Convert to the format expected by the Conversation component
+          const formattedMessages = existingMessages.map((msg, index) => ({
+            id: index + 1,
+            content: msg.message,
+            isUser: !!msg.isUser,
+            createdAt: new Date(msg.createdAt || new Date()),
+          }));
+
+          setMessages(formattedMessages);
+        } else {
+          // Generate a personalized greeting and save it as the first message
+          const avatarContext = `
+            Biography: ${biography}
+            Personality traits: Humor level ${personalityTraits.humor}/5, 
+            Expressiveness ${personalityTraits.expressiveness}/5, 
+            Warmth ${personalityTraits.warmth}/5
+            Memory details: ${memoryDetails}
+          `;
+
+          const greeting = await generatePersonalizedGreeting(
+            avatarName,
+            personName || "there",
+            avatarContext
+          );
+
+          const initialMessage = {
+            id: 1,
+            content: greeting,
+            isUser: false,
+            createdAt: new Date(),
+          };
+
+          setMessages([initialMessage]);
+
+          // Save to DynamoDB
+          await putMessage({
+            id: `${currentSessionId}_msg_1`,
+            name: avatarName,
+            message: greeting,
+            createdAt: new Date().toISOString(),
+            avatarid: currentSessionId,
+            isUser: false,
+            role: "assistant",
+          });
+        }
+      } catch (error) {
+        console.error("Error initializing chat:", error);
+
+        // Fallback greeting
+        setMessages([
+          {
+            id: 1,
+            content: `Hello${
+              personName ? ` ${personName}` : ""
+            }! I'm ${avatarName}. It's nice to connect with you today.`,
+            isUser: false,
+            createdAt: new Date(),
+          },
+        ]);
+      } finally {
+        setIsInitializing(false);
+      }
+    };
+
+    initializeChat();
+  }, []);
 
   // Toggle chat panel open/close
   const toggleChat = () => {
@@ -27,7 +138,7 @@ export default function Preview() {
 
   // Handle sending chat messages
   const handleSendMessage = (content: string) => {
-    // Add user message
+    // Add user message to state
     const userMessage = {
       id: messages.length + 1,
       content,
@@ -36,19 +147,13 @@ export default function Preview() {
     };
 
     setMessages((prevMessages) => [...prevMessages, userMessage]);
-
-    // Simulate AI response
     setIsProcessing(true);
+
+    // Note: The actual GPT response is managed in the Conversation component
+    // This just makes sure we show a loading state in the UI
     setTimeout(() => {
-      const aiMessage = {
-        id: messages.length + 2,
-        content: `I'm glad to see you! You mentioned "${content}" - I'd love to talk more about that.`,
-        isUser: false,
-        createdAt: new Date(),
-      };
-      setMessages((prevMessages) => [...prevMessages, aiMessage]);
       setIsProcessing(false);
-    }, 1500);
+    }, 500);
   };
 
   return (
@@ -160,7 +265,7 @@ export default function Preview() {
                     clipRule="evenodd"
                   />
                 </svg>
-                <span>You</span>
+                <span>You{personName ? ` (${personName})` : ""}</span>
               </div>
             </div>
           </div>
@@ -172,12 +277,24 @@ export default function Preview() {
             isChatOpen ? "translate-x-0" : "translate-x-full"
           }`}
         >
-          <Conversation
-            messages={messages}
-            avatarName={avatarName}
-            isProcessing={isProcessing}
-            onSendMessage={handleSendMessage}
-          />
+          {isInitializing ? (
+            <div className="flex items-center justify-center h-full">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
+                <p className="mt-4 text-gray-600">
+                  Initializing conversation...
+                </p>
+              </div>
+            </div>
+          ) : (
+            <Conversation
+              messages={messages}
+              avatarName={avatarName}
+              isProcessing={isProcessing}
+              onSendMessage={handleSendMessage}
+              sessionId={sessionId}
+            />
+          )}
         </div>
 
         {/* Chat toggle button - floating */}

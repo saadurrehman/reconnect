@@ -2,6 +2,29 @@ import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";
+import { v4 as uuidv4 } from "uuid";
+import {
+  getChatCompletion,
+  streamChatCompletion,
+  generateConversationSummary,
+} from "@/lib/queryLlm";
+import {
+  putMessage,
+  getMessagesByAvatarId,
+  updateMessagesWithSummaryId,
+} from "@/lib/dynamo-service";
+import {
+  saveSummary,
+  getLatestSummaryForConversation,
+} from "@/lib/summary-service";
+
+// TypeScript declarations for the SpeechRecognition API
+declare global {
+  interface Window {
+    SpeechRecognition: any;
+    webkitSpeechRecognition: any;
+  }
+}
 
 export interface Message {
   id: number;
@@ -15,26 +38,39 @@ interface ConversationProps {
   avatarName: string;
   isProcessing: boolean;
   onSendMessage: (content: string) => void;
+  sessionId?: string;
 }
+
+// Used to convert Message format to OpenAI message format
+const messageToOpenAIFormat = (message: Message) => ({
+  role: message.isUser ? "user" : "assistant",
+  content: message.content,
+});
 
 export default function Conversation({
   messages = [],
   avatarName = "ReConnection",
   isProcessing = false,
   onSendMessage,
+  sessionId,
 }: ConversationProps) {
   const [messageInput, setMessageInput] = useState("");
   const [isListening, setIsListening] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const [typingMessage, setTypingMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const conversationRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
+
+  // Reference to track if we're generating a summary
+  const isSummarizingRef = useRef<boolean>(false);
 
   // Scroll to bottom when messages change
   useEffect(() => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages]);
+  }, [messages, typingMessage]);
 
   // Cleanup recognition on unmount
   useEffect(() => {
@@ -45,16 +81,145 @@ export default function Conversation({
     };
   }, []);
 
+  // Handle local message submission - calls the parent onSendMessage
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (messageInput.trim() && !isProcessing) {
+    if (messageInput.trim() && !isProcessing && !isTyping) {
+      // First send the message to parent component
       onSendMessage(messageInput);
+
+      // Then handle it locally with GPT-4 if we have a sessionId
+      if (sessionId) {
+        handleGPTResponse(messageInput);
+      }
+
       setMessageInput("");
+    }
+  };
+
+  // Handle getting a response from GPT-4
+  const handleGPTResponse = async (userMessage: string) => {
+    if (!sessionId) return;
+
+    try {
+      // Save user message to DynamoDB
+      const messageId = `${sessionId}_msg_${messages.length + 1}`;
+      await putMessage({
+        id: messageId,
+        name: "User",
+        message: userMessage,
+        createdAt: new Date().toISOString(),
+        avatarid: sessionId,
+        isUser: true,
+        role: "user",
+      });
+
+      // Start typing animation
+      setIsTyping(true);
+      setTypingMessage("");
+
+      // Get the latest summary if we have more than 10 messages
+      let context = "";
+      if (messages.length > 10) {
+        const latestSummary = await getLatestSummaryForConversation(sessionId);
+        if (latestSummary) {
+          context = `Previous conversation summary: ${latestSummary.content}\n\n`;
+        }
+      }
+
+      // Format messages for OpenAI
+      const openAIMessages = [
+        {
+          role: "system",
+          content: `You are ${avatarName}, an AI representation designed to have meaningful conversations. ${context}
+          Respond naturally and conversationally as if you are a real person. Keep responses concise and engaging.
+          Always stay in character as ${avatarName}.`,
+        },
+        ...messages.slice(-10).map(messageToOpenAIFormat),
+        { role: "user", content: userMessage },
+      ];
+
+      // Use streaming response for better UX
+      let fullResponse = "";
+      await streamChatCompletion(
+        openAIMessages,
+        (chunk) => {
+          fullResponse += chunk;
+          setTypingMessage(fullResponse);
+        },
+        { max_tokens: 250 } // Limit tokens to save credits
+      );
+
+      // Save AI response to DynamoDB
+      const aiMessageId = `${sessionId}_msg_${messages.length + 2}`;
+      await putMessage({
+        id: aiMessageId,
+        name: avatarName,
+        message: fullResponse,
+        createdAt: new Date().toISOString(),
+        avatarid: sessionId,
+        isUser: false,
+        role: "assistant",
+      });
+
+      // Generate summary if we have enough messages and aren't already summarizing
+      if (messages.length >= 15 && !isSummarizingRef.current) {
+        generateConversationSummaryAsync(sessionId);
+      }
+    } catch (error) {
+      console.error("Error in GPT conversation:", error);
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  // Generate and save conversation summary
+  const generateConversationSummaryAsync = async (conversationId: string) => {
+    // Set flag to prevent multiple summaries being generated at once
+    if (isSummarizingRef.current) return;
+    isSummarizingRef.current = true;
+
+    try {
+      // Get all messages for this conversation
+      const allMessages = await getMessagesByAvatarId(conversationId);
+
+      // Format messages for OpenAI
+      const formattedMessages = allMessages.map((msg) => ({
+        role: msg.isUser ? "user" : "assistant",
+        content: msg.message,
+      }));
+
+      // Generate summary
+      const summary = await generateConversationSummary(formattedMessages);
+
+      // Save summary to DynamoDB
+      const summaryId = `${conversationId}_summary_${Date.now()}`;
+      const savedSummary = await saveSummary({
+        id: summaryId,
+        conversationId,
+        content: summary,
+        lastMessageId: allMessages[allMessages.length - 1].id,
+        messageCount: allMessages.length,
+      });
+
+      // Update all messages to reference this summary
+      await updateMessagesWithSummaryId(conversationId, summaryId);
+
+      console.log("Generated and saved conversation summary:", savedSummary.id);
+    } catch (error) {
+      console.error("Error generating conversation summary:", error);
+    } finally {
+      isSummarizingRef.current = false;
     }
   };
 
   // Voice input function
   const startVoiceInput = () => {
+    if (typeof window === "undefined") {
+      console.error("Window is not available in this environment");
+      return;
+    }
+
     if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
       const SpeechRecognition =
         window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -184,7 +349,25 @@ export default function Conversation({
           ))
         )}
 
-        {isProcessing && (
+        {/* AI Typing Indicator */}
+        {isTyping && typingMessage && (
+          <div className="flex flex-col">
+            <div className="flex items-center mb-1">
+              <span className="font-medium text-sm text-gray-800">
+                {avatarName}
+              </span>
+              <span className="text-xs text-gray-500 ml-2">
+                {formatTime(new Date())}
+              </span>
+            </div>
+            <div className="rounded-lg p-3 bg-gray-100 text-gray-800 max-w-[90%]">
+              <p className="text-sm whitespace-pre-wrap">{typingMessage}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Processing Indicator */}
+        {isProcessing && !isTyping && (
           <div className="flex flex-col">
             <div className="flex items-center mb-1">
               <span className="font-medium text-sm text-gray-800">
@@ -215,16 +398,16 @@ export default function Conversation({
             className="flex-grow py-2 px-4 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
             value={messageInput}
             onChange={(e) => setMessageInput(e.target.value)}
-            disabled={isProcessing}
+            disabled={isProcessing || isTyping}
           />
           <Button
             type="submit"
             className={`p-2 rounded-full ${
-              !messageInput.trim() || isProcessing
+              !messageInput.trim() || isProcessing || isTyping
                 ? "bg-gray-300 text-gray-600 cursor-not-allowed"
                 : "bg-blue-500 hover:bg-blue-600 text-white"
             } transition-colors`}
-            disabled={isProcessing || !messageInput.trim()}
+            disabled={isProcessing || !messageInput.trim() || isTyping}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -252,6 +435,7 @@ export default function Conversation({
                   : "hover:text-primary"
               }`}
               onClick={startVoiceInput}
+              disabled={isProcessing || isTyping}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"

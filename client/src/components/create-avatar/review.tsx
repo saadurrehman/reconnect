@@ -6,11 +6,12 @@ import { Loader2 } from "lucide-react";
 interface ReviewProps {
   name: string;
   gender: "male" | "female" | "non-binary" | "other";
+  personName: string;
+  history: string;
+  relation: string;
   isDeceased: boolean;
   biography: string;
   photoFrontUrl: string | null;
-  photoSideUrl: string | null;
-  photoAngleUrl: string | null;
   audioUrl: string | null;
   personalityTraits: {
     humor: number;
@@ -31,12 +32,13 @@ interface ReviewProps {
 
 export default function Review({
   name,
+  personName,
   gender,
   isDeceased,
   biography,
   photoFrontUrl,
-  photoSideUrl,
-  photoAngleUrl,
+  history,
+  relation,
   audioUrl,
   personalityTraits,
   memoryTopics,
