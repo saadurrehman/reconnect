@@ -27,6 +27,7 @@ interface MessageItem {
     name: string;
     message: string;
     createdAt?: string; // Optional timestamp
+    avatarid?:string; //  avatar ID
   }
 
   export async function createMessagesTable() {
