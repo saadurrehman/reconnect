@@ -225,6 +225,14 @@ export default function Review({
             </h3>
 
             <div className="space-y-6">
+            <div>
+                <h4 className="text-sm font-medium text-neutral-700 mb-2">
+                  Relation of {personName} with {name}
+                </h4>
+                <p className="text-sm text-neutral-600 bg-neutral-50 p-3 rounded-md">
+                  {relation}
+                </p>
+              </div>
               <div>
                 <h4 className="text-sm font-medium text-neutral-700 mb-2">
                   Biography
@@ -233,7 +241,14 @@ export default function Review({
                   {biography}
                 </p>
               </div>
-
+              <div>
+                <h4 className="text-sm font-medium text-neutral-700 mb-2">
+                  Memories with the {name}
+                </h4>
+                <p className="text-sm text-neutral-600 bg-neutral-50 p-3 rounded-md">
+                  {history}
+                </p>
+              </div>
               <div>
                 <h4 className="text-sm font-medium text-neutral-700 mb-2">
                   AI Processing Information

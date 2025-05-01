@@ -27,8 +27,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const avatarData = {
         ...validation.data,
         userId: userId,
-        photoSide: validation.data.photoSide || "",
-        photoAngle: validation.data.photoAngle || "",
         voiceRecording: validation.data.voiceRecording || "",
       };
       

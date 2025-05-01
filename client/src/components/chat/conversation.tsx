@@ -49,7 +49,7 @@ const messageToOpenAIFormat = (message: Message) => ({
 
 export default function Conversation({
   messages = [],
-  avatarName = "ReConnection",
+  avatarName = localStorage.getItem("avatarName") || "AI",
   isProcessing = false,
   onSendMessage,
   sessionId,

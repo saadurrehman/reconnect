@@ -3,7 +3,7 @@ import OpenAI from "openai";
 // Initialize OpenAI client with browser compatibility
 const openai = new OpenAI({
   apiKey: import.meta.env.VITE_OPENAI_API_KEY,
-  dangerouslyAllowBrowser: true // Required for browser environments
+  dangerouslyAllowBrowser: true, // Required for browser environments
 });
 
 /**
@@ -15,7 +15,7 @@ const openai = new OpenAI({
 export async function streamChatCompletion(
   messages: Array<{ role: string; content: string }>,
   onChunk: (text: string) => void,
-  options: { 
+  options: {
     model?: string;
     temperature?: number;
     max_tokens?: number;
@@ -50,7 +50,7 @@ export async function streamChatCompletion(
  */
 export async function getChatCompletion(
   messages: Array<{ role: string; content: string }>,
-  options: { 
+  options: {
     model?: string;
     temperature?: number;
     max_tokens?: number;
@@ -63,8 +63,11 @@ export async function getChatCompletion(
       temperature: options.temperature || 0.7,
       max_tokens: options.max_tokens || 500,
     });
-    
-    return response.choices[0]?.message?.content || "Sorry, I couldn't generate a response.";
+
+    return (
+      response.choices[0]?.message?.content ||
+      "Sorry, I couldn't generate a response."
+    );
   } catch (error) {
     console.error("Error getting chat completion:", error);
     throw error;
@@ -87,17 +90,17 @@ export async function generatePersonalizedGreeting(
       {
         role: "system",
         content: `You are ${avatarName}, an AI representation created for meaningful conversations. ${
-          avatarContext ? `Context about you: ${avatarContext}` : ''
+          avatarContext ? `Context about you: ${avatarContext}` : ""
         } 
         
         Generate a warm, personal greeting to ${personName} that sounds natural and conversational. 
-        Keep it brief (2-3 sentences) but make it feel welcoming and authentic.`
-      }
+        Keep it brief (2-3 sentences) but make it feel welcoming and authentic.`,
+      },
     ];
 
     return await getChatCompletion(promptMessages, {
       max_tokens: 150, // Short greeting to save credits
-      temperature: 0.7
+      temperature: 0.7,
     });
   } catch (error) {
     console.error("Error generating personalized greeting:", error);
@@ -117,14 +120,15 @@ export async function generateConversationSummary(
     const promptMessages = [
       {
         role: "system",
-        content: "Create a comprehensive but concise summary of this conversation. Capture all key points, topics discussed, and any important details. This summary will be used as context for future AI responses, so include relevant information that would help maintain continuity."
+        content:
+          "Create a comprehensive but concise summary of this conversation. Capture all key points, topics discussed, and any important details. This summary will be used as context for future AI responses, so include relevant information that would help maintain continuity.",
       },
-      ...messages
+      ...messages,
     ];
 
     return await getChatCompletion(promptMessages, {
       max_tokens: 300,
-      temperature: 0.5
+      temperature: 0.5,
     });
   } catch (error) {
     console.error("Error generating conversation summary:", error);

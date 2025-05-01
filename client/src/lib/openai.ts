@@ -4,6 +4,7 @@ import axios from "axios";
 import { c } from "node_modules/vite/dist/node/types.d-aGj9QkWt";
 import { getAnimation, getAvatar } from "./dummyResponse";
 import { uploadToS3 } from "./s3";
+import { relations } from "drizzle-orm";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const DUMMY_RESPONSE = true;
@@ -241,11 +242,12 @@ export async function generateAvatarWithAnimation(avatarData: {
 
 export async function generateAvatar(avatarData: {
   name: string;
+  personName:string
   photoFront: string;
-  photoSide: string;
-  photoAngle: string;
   voiceRecording: string;
   biography: string;
+  relation: string;
+  history: string;
   personalityTraits: {
     humor: number;
     expressiveness: number;
@@ -282,7 +284,7 @@ export async function generateAvatar(avatarData: {
     source_url: hardcodedImageUrl,
     script: {
       type: "text",
-      input: `Hi, I'm ${avatarData.name}. How can I help you today?`,
+      input: `Hi, I'm ${avatarData.name} I am your ${avatarData.relation}. How can I help you today ${avatarData.personName}?`,
     },
   };
 

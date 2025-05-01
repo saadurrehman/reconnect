@@ -13,6 +13,9 @@ export default function Preview() {
   const avatarName = localStorage.getItem("avatarName") || "ReConnection";
   const biography = localStorage.getItem("biography") || "";
   const personName = localStorage.getItem("personName") || "";
+
+  const history = localStorage.getItem("history") || "";
+  const relation=localStorage.getItem("relation") || "";
   const personalityTraits = JSON.parse(
     localStorage.getItem("personalityTraits") ||
       '{"humor": 3, "expressiveness": 3, "warmth": 3}'
@@ -81,10 +84,11 @@ export default function Preview() {
             Expressiveness ${personalityTraits.expressiveness}/5, 
             Warmth ${personalityTraits.warmth}/5
             Memory details: ${memoryDetails}
+            Memories of ${personName} with ${avatarName} having relation ${relation} : ${history}
           `;
 
           const greeting = await generatePersonalizedGreeting(
-            avatarName,
+             avatarName ,
             personName || "there",
             avatarContext
           );
@@ -169,35 +173,35 @@ export default function Preview() {
           <div className="flex w-full h-full max-h-[90vh]">
             {/* Avatar Video - Left side (50%) */}
             <div className="relative rounded-lg overflow-hidden bg-black w-1/2 h-full flex items-center justify-center mr-2">
-              <video
-                key={videoUrl}
-                src={videoUrl}
-                controls
-                autoPlay
+          <video
+            key={videoUrl}
+            src={videoUrl}
+            controls
+            autoPlay
                 className={`w-full h-full object-contain transition-opacity duration-500 ${
-                  isVideoEnded ? "opacity-0" : "opacity-100"
-                }`}
-                onEnded={() => {
-                  setIsVideoEnded(true);
-                }}
-                onError={(e) => {
-                  console.error("Video error:", e);
-                }}
-              />
-
-              {isVideoEnded && (
-                <video
-                  key={animationUrl}
-                  src={animationUrl}
-                  autoPlay
-                  loop
-                  muted
+              isVideoEnded ? "opacity-0" : "opacity-100"
+            }`}
+            onEnded={() => {
+              setIsVideoEnded(true);
+            }}
+            onError={(e) => {
+              console.error("Video error:", e);
+            }}
+          />
+    
+          {isVideoEnded && (
+            <video
+              key={animationUrl}
+              src={animationUrl}
+              autoPlay
+              loop
+              muted
                   className="absolute top-0 left-0 w-full h-full object-contain opacity-100 transition-opacity duration-500"
-                  onError={(e) => {
-                    console.error("Animation error:", e);
-                  }}
-                />
-              )}
+              onError={(e) => {
+                console.error("Animation error:", e);
+              }}
+            />
+          )}
 
               <div className="absolute bottom-4 left-4 text-white bg-black bg-opacity-60 px-2 py-1 rounded-lg text-sm flex items-center">
                 <svg
@@ -214,15 +218,15 @@ export default function Preview() {
                 </svg>
                 <span>{avatarName}</span>
               </div>
-            </div>
+        </div>
 
             {/* Webcam - Right side (50%) */}
             <div className="relative rounded-lg overflow-hidden bg-[#3c4043] w-1/2 h-full flex items-center justify-center ml-2">
-              {isWebcamActive ? (
-                <Webcam
-                  ref={webcamRef}
-                  audio={false}
-                  screenshotFormat="image/jpeg"
+      {isWebcamActive ? (
+          <Webcam
+            ref={webcamRef}
+            audio={false}
+            screenshotFormat="image/jpeg"
                   className="w-full h-full object-cover"
                   videoConstraints={{
                     width: 1280,
@@ -265,7 +269,7 @@ export default function Preview() {
                     clipRule="evenodd"
                   />
                 </svg>
-                <span>You{personName ? ` (${personName})` : ""}</span>
+                <span>{personName ? ` ${personName}` : ""}</span>
               </div>
             </div>
           </div>
@@ -285,8 +289,8 @@ export default function Preview() {
                   Initializing conversation...
                 </p>
               </div>
-            </div>
-          ) : (
+        </div>
+      ) : (
             <Conversation
               messages={messages}
               avatarName={avatarName}
@@ -323,6 +327,6 @@ export default function Preview() {
           </svg>
         </button>
       </div>
-    </div>
+      </div>
   );
 }

@@ -79,6 +79,9 @@ export default function CreateAvatar() {
   // Handle personality form submission
   const handlePersonalitySubmit = (data: any) => {
     setPersonalityData(data);
+    localStorage.setItem("personName", data.personName);
+    localStorage.setItem("relation", data.relation);
+    localStorage.setItem("history", data.history);
     goToNextStep();
   };
 
