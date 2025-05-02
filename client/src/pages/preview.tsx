@@ -11,9 +11,7 @@ export default function Preview() {
   const videoUrl = localStorage.getItem("video") || "";
   const animationUrl = localStorage.getItem("animationUrl") || "";
   const avatarName =
-    localStorage.getItem("name") ||
-    localStorage.getItem("avatarName") ||
-    "AI";
+    localStorage.getItem("name") || localStorage.getItem("avatarName") || "AI";
   const biography = localStorage.getItem("biography") || "";
   const personName = localStorage.getItem("personName") || "";
 
@@ -315,29 +313,6 @@ export default function Preview() {
 
   return (
     <div className="h-screen bg-[#202124] flex flex-col">
-      {/* Debug Panel (visible only in development) */}
-      {process.env.NODE_ENV !== "production" && (
-        <div
-          className="bg-black text-green-400 p-2 text-xs overflow-auto max-h-32"
-          style={{ fontFamily: "monospace" }}
-        >
-          <div>Debug Info:</div>
-          <div>Messages count: {messages.length}</div>
-          <div>Session ID: {sessionId}</div>
-          <div>Avatar Name: {avatarName}</div>
-          <div>Person Name: {personName}</div>
-          <div>isProcessing: {isProcessing ? "true" : "false"}</div>
-          <div>
-            Last message:{" "}
-            {messages.length > 0
-              ? `${
-                  messages[messages.length - 1].isUser ? "User" : "Bot"
-                }: ${messages[messages.length - 1].content.substring(0, 50)}...`
-              : "none"}
-          </div>
-        </div>
-      )}
-
       {/* Main Content Area */}
       <div className="flex-grow flex overflow-hidden relative">
         {/* Video Grid - Takes up most of the space */}

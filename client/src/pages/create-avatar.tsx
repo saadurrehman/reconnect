@@ -43,8 +43,6 @@ export default function CreateAvatar() {
     setPhotoFrontUrl(URL.createObjectURL(file));
   }, []);
 
-
-
   const handleAudioRecorded = useCallback((blob: Blob) => {
     if (blob.size > 0) {
       setAudioBlob(blob);
