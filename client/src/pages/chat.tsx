@@ -12,7 +12,7 @@ export default function Chat() {
   const [location, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-
+  const avatarName = localStorage.getItem("avatarName") || "AI";
   const avatarId = params?.id ? parseInt(params.id) : 0;
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -144,9 +144,9 @@ export default function Chat() {
       </section>
     );
   }
-
+// this name is empty thats why not showned in the chats only you is shown
   const avatar = avatarQuery.data;
-
+  console.log("avatarQuery: ",avatarQuery);
   return (
     <section className="py-16 bg-neutral-100">
       <div className="container mx-auto px-4 max-w-5xl">
@@ -163,7 +163,9 @@ export default function Chat() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-1">
             <AvatarPreview
-              name={avatar.name}
+            // this name is empty thats why not showned in the chats , as its sending to avatarPreview
+            // have to get this data from dynamoDb to show
+              name={avatarName}
               createdAt={new Date(avatar.createdAt)}
               personalityTraits={avatar.personalityTraits}
               memoryTopics={getMemoryTopics()}
@@ -172,12 +174,12 @@ export default function Chat() {
           </div>
 
           <div className="lg:col-span-2">
-            {/* <Conversation
+            <Conversation
               messages={messages}
               avatarName={avatar.name}
               isProcessing={isProcessing}
               onSendMessage={handleSendMessage}
-            /> */}
+            />
           </div>
         </div>
       </div>

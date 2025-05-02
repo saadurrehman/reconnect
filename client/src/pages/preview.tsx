@@ -10,8 +10,7 @@ import { createSummaryTable } from "@/lib/summary-service";
 export default function Preview() {
   const videoUrl = localStorage.getItem("video") || "";
   const animationUrl = localStorage.getItem("animationUrl") || "";
-  const avatarName =
-    localStorage.getItem("name") || localStorage.getItem("avatarName") || "AI";
+  const avatarName = localStorage.getItem("name") || "AI";
   const biography = localStorage.getItem("biography") || "";
   const personName = localStorage.getItem("personName") || "";
 
@@ -56,7 +55,7 @@ export default function Preview() {
 
   // Debug localStorage values
   useEffect(() => {
-    console.log("Debug localStorage values:");
+    console.log("preview.tsx Debug localStorage values:");
     console.log(
       "- avatarName:",
       localStorage.getItem("name") || localStorage.getItem("avatarName")

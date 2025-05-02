@@ -75,11 +75,33 @@ export default function CreateAvatar() {
   }, [currentStep]);
 
   // Handle personality form submission
+  // all values stored in data
   const handlePersonalitySubmit = (data: any) => {
     setPersonalityData(data);
+    localStorage.setItem("name", data.name);
+    localStorage.setItem("avatarName", data.name);
     localStorage.setItem("personName", data.personName);
     localStorage.setItem("relation", data.relation);
     localStorage.setItem("history", data.history);
+    localStorage.setItem("biography",data.biography);
+    localStorage.setItem("memoryTopics", JSON.stringify(data.memoryTopics));
+    localStorage.setItem("memoryDetails",data.memoryDetails);
+    localStorage.setItem("personalityTraits", JSON.stringify(data.personalityTraits));
+    const storedData = {
+      name: localStorage.getItem("name"),
+      avatarName: localStorage.getItem("avatarName"),
+      personName: localStorage.getItem("personName"),
+      relation: localStorage.getItem("relation"),
+      history: localStorage.getItem("history"),
+      biography: localStorage.getItem("biography"),
+      memoryTopics: JSON.parse(localStorage.getItem("memoryTopics") || "{}"),
+      memoryDetails: localStorage.getItem("memoryDetails"),
+      personalityTraits: JSON.parse(localStorage.getItem("personalityTraits") || "{}")
+    };
+    console.log("Create avartar tsx Stored Data:", storedData);
+    //before create avatar button is clicked
+    console.log("Personality Data in create-avatar.tsx: ", data);
+    console.log("Personality STATE  ", personalityData);
     goToNextStep();
   };
 
@@ -111,14 +133,14 @@ export default function CreateAvatar() {
       });
 
       const result = await generateAvatarWithAnimation({
-        name: personalityData.name,
+        name: localStorage.getItem("name") || "",
         photoFront: photoFrontBase64,
         voiceRecording: audioBase64,
-        biography: personalityData.biography,
-        personalityTraits: personalityData.personalityTraits,
+        biography: localStorage.getItem("biography") || "", 
+        personalityTraits: JSON.parse(localStorage.getItem("personalityTraits") || "{}"),
         memories: {
-          topics: personalityData.memoryTopics,
-          details: personalityData.memoryDetails,
+          topics: JSON.parse(localStorage.getItem("memoryTopics") || "{}"),
+          details: localStorage.getItem("memoryDetails") || "",
         },
       });
 

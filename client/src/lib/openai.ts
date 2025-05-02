@@ -140,6 +140,7 @@ export async function generateAvatarWithAnimation(avatarData: {
     details: string;
   };
 }): Promise<GenerateAvatarResponse> {
+ 
   if (DUMMY_RESPONSE) {
     uploadToS3("avatarimages-123455", "hello1234.jpg", avatarData.photoFront);
     return new Promise((resolve) => {
