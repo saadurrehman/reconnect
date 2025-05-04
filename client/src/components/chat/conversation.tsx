@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";
@@ -51,6 +51,30 @@ const messageToOpenAIFormat = (message: Message) => ({
   content: message.content,
 });
 
+// Helper function to get a valid Date object from a message
+const getDateFromMessage = (message: any) => {
+  if (!message.createdAt) {
+    return new Date(); // Default to current date if missing
+  }
+
+  // If it's already a Date object, use it
+  if (message.createdAt instanceof Date) {
+    return message.createdAt;
+  }
+
+  // Try to convert string to Date
+  try {
+    const date = new Date(message.createdAt);
+    // Check if valid date
+    if (isNaN(date.getTime())) {
+      return new Date(); // Default to current date if invalid
+    }
+    return date;
+  } catch (error) {
+    return new Date(); // Default to current date on error
+  }
+};
+
 export default function Conversation({
   messages = [],
   avatarName = localStorage.getItem("avatarName") || "AI",
@@ -82,11 +106,6 @@ export default function Conversation({
     }
   }, [messages, typingMessage]);
 
-  // Debug messages when they change
-  useEffect(() => {
-    console.log("Current messages in Conversation:", messages);
-  }, [messages]);
-
   // Cleanup recognition on unmount
   useEffect(() => {
     return () => {
@@ -96,28 +115,10 @@ export default function Conversation({
     };
   }, []);
 
-  // Add debugging hook to monitor messages prop changes
-  useEffect(() => {
-    console.log(
-      "Messages prop updated in Conversation component:",
-      messages.length,
-      "messages"
-    );
-    if (messages.length > 0) {
-      console.log("First message:", messages[0]);
-      console.log("Last message:", messages[messages.length - 1]);
-    }
-  }, [messages]);
-
   // Handle local message submission - calls the parent onSendMessage
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (messageInput.trim() && !isProcessing && !isTyping) {
-      console.log(
-        "Submitting message in Conversation component:",
-        messageInput
-      );
-
       // Clear the input field immediately to prevent double submissions
       const messageToSend = messageInput.trim();
       setMessageInput("");
@@ -125,36 +126,32 @@ export default function Conversation({
       // First send the message to parent component (Preview) - this will add it to messages state
       // and the message will appear in the UI managed by Preview
       onSendMessage(messageToSend);
-      console.log("Message sent to Preview component via onSendMessage");
 
       // Then get a GPT response if we have a sessionId
       if (sessionId) {
-        console.log("Will generate AI response since sessionId is available");
         // This will save both the user message and the bot response to DynamoDB,
         // and call onBotResponse() with the bot's reply
         handleGPTResponse(messageToSend);
-      } else {
-        console.log("No sessionId, skipping AI response generation");
       }
     }
   };
 
   // Handle getting a response from GPT-4
   const handleGPTResponse = async (userMessage: string) => {
-    if (!sessionId) return;
+    if (!sessionId) {
+      return;
+    }
 
     try {
-      console.log(
-        "Starting to process user message in Conversation:",
-        userMessage
-      );
-      console.log("Current messages state:", messages.length, "messages");
+      // Show typing indicator immediately
+      setIsTyping(true);
+      setTypingMessage("");
 
       // Save user message to DynamoDB
-      const messageId = `${sessionId}_msg_${messages.length + 1}`;
+      const messageId = `${sessionId}_msg_${Date.now()}`;
       await putMessage({
         id: messageId,
-        name: "User",
+        name: personName || "User",
         message: userMessage,
         createdAt: new Date().toISOString(),
         avatarid: sessionId,
@@ -162,137 +159,96 @@ export default function Conversation({
         role: "user",
       });
 
-      console.log("User message saved to DynamoDB with ID:", messageId);
-
-      // Start typing animation
-      setIsTyping(true);
-      setTypingMessage("");
-
-      // Get the latest summary if we have more than 10 messages
-      let context = "";
-      let summaryId = null;
-
-      if (messages.length > 10) {
-        const latestSummary = await getLatestSummaryForConversation(sessionId);
-        if (latestSummary) {
-          context = `Previous conversation summary: ${latestSummary.content}\n\n`;
-          summaryId = latestSummary.id;
-        }
-      }
-
-      // Format messages for OpenAI (limit to recent messages to save tokens)
+      // Format recent messages for context (limit to last 8 messages to save tokens)
       const recentMessages = messages.slice(-8).map(messageToOpenAIFormat);
-      console.log("Sending recent messages to OpenAI:", recentMessages.length);
 
       // Use the contextual response if we have avatarContext
       let fullResponse = "";
 
-      console.log("Using avatarContext for response:", !!avatarContext);
-      if (avatarContext) {
-        // Use streaming for better UX
-        await streamChatCompletion(
-          [
-            {
-              role: "system",
-              content: `You are ${avatarName}, an AI representation designed to respond exactly as the real person would. You have following biography ${context}`,
-            },
-            ...recentMessages,
-            { role: "user", content: userMessage },
-          ],
-          (chunk) => {
-            fullResponse += chunk;
-            setTypingMessage(fullResponse);
-          },
-          {
-            max_tokens: 250,
-            avatarContext: avatarContext, // Pass avatar context to enable LangChain processing
-          }
-        );
-      } else {
-        // Legacy behavior if no avatarContext is provided
-        const openAIMessages = [
-          {
-            role: "system",
-            content: `You are ${avatarName}, an AI representation designed to have meaningful conversations. ${context}
-            Respond naturally and conversationally as if you are a real person. Keep responses concise and engaging.
-            Always stay in character as ${avatarName}.`,
-          },
+      try {
+        // Create a system message that includes context info
+        const systemMessage = {
+          role: "system",
+          content: `You are ${avatarName}, speaking directly to ${
+            personName || "the user"
+          }. 
+          
+IMPORTANT CONTEXT ABOUT YOU:
+${avatarContext}
+
+RESPONSE GUIDELINES:
+1. ONLY respond with information contained in the context above.
+2. If asked about something not in your context, say you don't recall or don't know.
+3. NEVER make up information that's not in your context.
+4. Speak in first-person as ${avatarName} with the personality traits described.
+5. Use warm, natural, conversational language appropriate for your relationship with ${personName}.
+6. Reference your shared memories and history when relevant.
+7. Keep responses concise (under 150 words) and natural-sounding.`,
+        };
+
+        // Format messages for OpenAI
+        const formattedMessages = [
+          systemMessage,
           ...recentMessages,
           { role: "user", content: userMessage },
         ];
 
-        await streamChatCompletion(
-          openAIMessages,
-          (chunk) => {
-            fullResponse += chunk;
-            setTypingMessage(fullResponse);
-          },
-          { max_tokens: 250 }
+        // Create a streaming token handler
+        const handleToken = (token: string) => {
+          setTypingMessage((prev) => prev + token);
+        };
+
+        // Use the streamChatCompletion API
+        fullResponse = await streamChatCompletion(
+          formattedMessages,
+          handleToken,
+          {
+            model: "gpt-4o",
+            temperature: 0.7,
+            max_tokens: 500,
+          }
         );
+      } catch (apiError) {
+        fullResponse =
+          "I'm sorry, I encountered an error processing your message. Please try again.";
+      } finally {
+        // Clear typing message since we now have the full response
+        setTypingMessage("");
       }
 
-      console.log("Received full response from OpenAI:", fullResponse);
+      // Store the bot response in DynamoDB
+      const botMessageId = `${sessionId}_msg_${Date.now()}`;
+      try {
+        await putMessage({
+          id: botMessageId,
+          name: avatarName,
+          message: fullResponse,
+          createdAt: new Date().toISOString(),
+          avatarid: sessionId,
+          isUser: false,
+          role: "assistant",
+        });
+      } catch (dbError) {
+        console.error("Failed to save bot message to DynamoDB:", dbError);
+      }
 
-      // Save AI response to DynamoDB
-      const aiMessageId = `${sessionId}_msg_${messages.length + 2}`;
-      await putMessage({
-        id: aiMessageId,
-        name: avatarName,
-        message: fullResponse,
-        createdAt: new Date().toISOString(),
-        avatarid: sessionId,
-        isUser: false,
-        role: "assistant",
-        summaryId: summaryId, // Link to the summary if we have one
-      });
-
-      console.log("AI response saved to DynamoDB with ID:", aiMessageId);
-
-      // Notify parent component about bot response if callback provided
-      if (onBotResponse) {
-        console.log(
-          "Calling onBotResponse with full response, length:",
-          fullResponse.length
-        );
-        console.log(
-          "Response content:",
-          fullResponse.substring(0, 50) +
-            (fullResponse.length > 50 ? "..." : "")
-        );
-        console.log(
-          "Is onBotResponse a function?",
-          typeof onBotResponse === "function"
-        );
+      // Call the onBotResponse callback to update the parent component's state
+      if (onBotResponse && typeof onBotResponse === "function") {
         onBotResponse(fullResponse);
-      } else {
-        console.warn(
-          "onBotResponse callback is not provided, messages won't update in Preview!"
-        );
       }
-
-      // Generate summary if we have enough new messages since last summary
-      const currentMsgCount = messages.length + 2; // +2 for the new user and AI messages
-      const messagesSinceLastSummary =
-        currentMsgCount - lastSummarizedMsgCountRef.current;
-
-      if (messagesSinceLastSummary >= 10 && !isSummarizingRef.current) {
-        generateConversationSummaryAsync(sessionId);
-        lastSummarizedMsgCountRef.current = currentMsgCount;
-      }
-
-      console.log("handleGPTResponse complete - response processing finished");
     } catch (error) {
-      console.error("Error in GPT conversation:", error);
+      console.error("Error in handleGPTResponse:", error);
 
-      // Even in case of error, notify parent that processing is complete
-      if (onBotResponse) {
+      // Notify parent even in case of error
+      if (onBotResponse && typeof onBotResponse === "function") {
         const errorMessage =
-          "Sorry, I couldn't process that message. Please try again.";
-        console.log("Calling onBotResponse with error message");
+          "I'm sorry, I encountered an error. Please try again.";
         onBotResponse(errorMessage);
       }
     } finally {
+      // Always clear typing state when done
       setIsTyping(false);
+      setTypingMessage("");
     }
   };
 
@@ -327,8 +283,6 @@ export default function Conversation({
 
       // Update all messages to reference this summary
       await updateMessagesWithSummaryId(conversationId, summaryId);
-
-      console.log("Generated and saved conversation summary:", savedSummary.id);
     } catch (error) {
       console.error("Error generating conversation summary:", error);
     } finally {
@@ -339,7 +293,6 @@ export default function Conversation({
   // Voice input function
   const startVoiceInput = () => {
     if (typeof window === "undefined") {
-      console.error("Window is not available in this environment");
       return;
     }
 
@@ -447,40 +400,32 @@ export default function Conversation({
             </div>
           </div>
         ) : (
-          messages.map((message, index) => {
-            console.log(
-              `Rendering message ${index + 1}/${messages.length}:`,
-              message
-            );
-            return (
-              <div key={message.id} className="flex flex-col">
-                {/* Sender info */}
-                <div className="flex items-center mb-1">
-                  <span className="font-medium text-sm text-gray-800">
-                    {message.isUser
-                      ? `You${personName ? ` (${personName})` : ""}`
-                      : avatarName}
-                  </span>
-                  <span className="text-xs text-gray-500 ml-2">
-                    {formatTime(new Date(message.createdAt))}
-                  </span>
-                </div>
-
-                {/* Message content */}
-                <div
-                  className={`rounded-lg p-3 max-w-[90%] ${
-                    message.isUser
-                      ? "bg-blue-100 text-blue-900"
-                      : "bg-gray-100 text-gray-800"
-                  }`}
-                >
-                  <p className="text-sm whitespace-pre-wrap">
-                    {message.content}
-                  </p>
-                </div>
+          messages.map((message, index) => (
+            <div key={message.id} className="flex flex-col">
+              {/* Sender info */}
+              <div className="flex items-center mb-1">
+                <span className="font-medium text-sm text-gray-800">
+                  {message.isUser
+                    ? `You${personName ? ` (${personName})` : ""}`
+                    : avatarName}
+                </span>
+                <span className="text-xs text-gray-500 ml-2">
+                  {formatTime(getDateFromMessage(message))}
+                </span>
               </div>
-            );
-          })
+
+              {/* Message content */}
+              <div
+                className={`rounded-lg p-3 max-w-[90%] ${
+                  message.isUser
+                    ? "bg-blue-100 text-blue-900"
+                    : "bg-gray-100 text-gray-800"
+                }`}
+              >
+                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+              </div>
+            </div>
+          ))
         )}
 
         {/* AI Typing Indicator */}

@@ -211,23 +211,85 @@ export async function listMessages(): Promise<MessageItem[]> {
 export async function getMessagesByAvatarId(
   avatarId: string
 ): Promise<MessageItem[]> {
-  const params = {
-    TableName: TABLE_NAME,
-    FilterExpression: "avatarid = :avatarId",
-    ExpressionAttributeValues: {
-      ":avatarId": avatarId,
-    },
-  };
+  if (!avatarId) {
+    return [];
+  }
 
   try {
-    const { Items } = await docClient.send(new ScanCommand(params));
+    // First try to use the GSI for better performance
+    try {
+      const params = {
+        TableName: TABLE_NAME,
+        IndexName: "AvatarIdIndex",
+        KeyConditionExpression: "avatarid = :avatarId",
+        ExpressionAttributeValues: {
+          ":avatarId": avatarId,
+        },
+      };
+
+      const { Items } = await docClient.send(new QueryCommand(params));
+
+      if (Items && Items.length > 0) {
+        // Map and validate each message
+        const messages = Items.map((item) => {
+          // Ensure required fields exist
+          return {
+            id: item.id || `unknown_${Date.now()}`,
+            name: item.name || "Unknown",
+            message: item.message || "",
+            createdAt: item.createdAt || new Date().toISOString(),
+            avatarid: item.avatarid || avatarId,
+            isUser: item.isUser !== undefined ? item.isUser : false,
+            role: item.role || "assistant",
+            summaryId: item.summaryId,
+          };
+        });
+
+        // Sort messages by creation time
+        messages.sort((a, b) => {
+          const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return aTime - bTime;
+        });
+
+        return messages;
+      }
+    } catch (gsiError) {
+      console.error("Error using GSI to fetch messages:", gsiError);
+      // Fall back to scan if GSI query fails
+    }
+
+    // Fall back to scan if needed
+    const scanParams = {
+      TableName: TABLE_NAME,
+      FilterExpression: "avatarid = :avatarId",
+      ExpressionAttributeValues: {
+        ":avatarId": avatarId,
+      },
+    };
+
+    const { Items } = await docClient.send(new ScanCommand(scanParams));
 
     if (!Items || Items.length === 0) {
       return [];
     }
 
+    // Map and validate each message
+    const messages = Items.map((item) => {
+      // Ensure required fields exist
+      return {
+        id: item.id || `unknown_${Date.now()}`,
+        name: item.name || "Unknown",
+        message: item.message || "",
+        createdAt: item.createdAt || new Date().toISOString(),
+        avatarid: item.avatarid || avatarId,
+        isUser: item.isUser !== undefined ? item.isUser : false,
+        role: item.role || "assistant",
+        summaryId: item.summaryId,
+      };
+    });
+
     // Sort messages by creation time
-    const messages = Items as MessageItem[];
     messages.sort((a, b) => {
       const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
       const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
@@ -237,7 +299,7 @@ export async function getMessagesByAvatarId(
     return messages;
   } catch (err) {
     console.error("Error getting messages for avatar:", err);
-    throw err;
+    return [];
   }
 }
 
@@ -259,9 +321,6 @@ export async function updateMessagesWithSummaryId(
 
   try {
     await Promise.all(updatePromises);
-    console.log(
-      `Updated ${updatePromises.length} messages with summary ID ${summaryId}`
-    );
   } catch (err) {
     console.error("Error updating messages with summary ID:", err);
     throw err;

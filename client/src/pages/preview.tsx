@@ -34,14 +34,6 @@ export default function Preview() {
 
   // Debug localStorage values on component mount
   useEffect(() => {
-    console.log(
-      "Avatar Name:",
-      localStorage.getItem("name"),
-      localStorage.getItem("avatarName")
-    );
-    console.log("Person Name:", localStorage.getItem("personName"));
-    console.log("Relation:", localStorage.getItem("relation"));
-
     // Ensure avatarName is consistently stored across localStorage keys
     if (avatarName) {
       if (!localStorage.getItem("name")) {
@@ -52,18 +44,6 @@ export default function Preview() {
       }
     }
   }, [avatarName]);
-
-  // Debug localStorage values
-  useEffect(() => {
-    console.log("preview.tsx Debug localStorage values:");
-    console.log(
-      "- avatarName:",
-      localStorage.getItem("name") || localStorage.getItem("avatarName")
-    );
-    console.log("- personName:", localStorage.getItem("personName"));
-    console.log("- sessionId:", localStorage.getItem("chatSessionId"));
-    console.log("- relation:", localStorage.getItem("relation"));
-  }, []);
 
   // Create necessary DynamoDB tables on component mount
   useEffect(() => {
@@ -83,7 +63,6 @@ export default function Preview() {
   useEffect(() => {
     const initializeChat = async () => {
       setIsInitializing(true);
-      console.log("Initializing chat session...");
 
       try {
         // Check if we have a session ID in localStorage
@@ -93,58 +72,63 @@ export default function Preview() {
         if (!currentSessionId) {
           currentSessionId = uuidv4();
           localStorage.setItem("chatSessionId", currentSessionId);
-          console.log("Created new session ID:", currentSessionId);
-        } else {
-          console.log("Using existing session ID:", currentSessionId);
         }
 
         setSessionId(currentSessionId);
 
         // Attempt to load existing messages
-        console.log("Loading messages for session ID:", currentSessionId);
         const existingMessages = await getMessagesByAvatarId(currentSessionId);
-        console.log(
-          "Retrieved messages from DynamoDB:",
-          existingMessages?.length || 0
-        );
 
         if (existingMessages && existingMessages.length > 0) {
           // Convert to the format expected by the Conversation component
-          const formattedMessages = existingMessages.map((msg, index) => ({
-            id: index + 1,
-            content: msg.message,
-            isUser: !!msg.isUser,
-            createdAt: new Date(msg.createdAt || new Date()),
-          }));
+          const formattedMessages = existingMessages.map((msg) => {
+            // Ensure createdAt is a valid date
+            let createdAt;
+            try {
+              createdAt = msg.createdAt ? new Date(msg.createdAt) : new Date();
+              // Validate the date
+              if (isNaN(createdAt.getTime())) {
+                createdAt = new Date(); // Fallback to current date
+              }
+            } catch (error) {
+              createdAt = new Date(); // Fallback to current date
+            }
 
-          console.log("Setting formatted messages:", formattedMessages.length);
+            return {
+              id:
+                msg.id ||
+                `legacy_msg_${Date.now()}_${Math.random()
+                  .toString(36)
+                  .substring(2, 9)}`,
+              content: msg.message || "Empty message",
+              isUser: !!msg.isUser,
+              createdAt: createdAt,
+            };
+          });
+
           setMessages(formattedMessages);
         } else {
           // Generate a personalized greeting and save it as the first message
-          console.log("No existing messages found, generating greeting");
           const avatarContext = getAvatarContext();
 
-          console.log("Generated avatar context for greeting");
           const greeting = await generatePersonalizedGreeting(
             avatarName,
             personName || "there",
             avatarContext
           );
-          console.log("Generated greeting:", greeting);
 
           const initialMessage = {
-            id: 1,
+            id: `msg_${Date.now()}`,
             content: greeting,
             isUser: false,
             createdAt: new Date(),
           };
 
           setMessages([initialMessage]);
-          console.log("Set initial greeting message");
 
           // Save to DynamoDB
           await putMessage({
-            id: `${currentSessionId}_msg_1`,
+            id: `${currentSessionId}_msg_${Date.now()}`,
             name: avatarName,
             message: greeting,
             createdAt: new Date().toISOString(),
@@ -152,52 +136,27 @@ export default function Preview() {
             isUser: false,
             role: "assistant",
           });
-          console.log("Saved greeting to DynamoDB");
         }
       } catch (error) {
         console.error("Error initializing chat:", error);
 
         // Fallback greeting
         const fallbackMessage = {
-          id: 1,
+          id: `msg_${Date.now()}`,
           content: `Hello${
             personName ? ` ${personName}` : ""
           }! I'm ${avatarName}. It's nice to connect with you today.`,
           isUser: false,
           createdAt: new Date(),
         };
-        console.log("Using fallback greeting:", fallbackMessage.content);
         setMessages([fallbackMessage]);
       } finally {
         setIsInitializing(false);
-        console.log("Chat initialization complete");
       }
     };
 
     initializeChat();
   }, []);
-
-  // Debug hook to monitor message state changes
-  useEffect(() => {
-    console.log(
-      "Messages state updated in Preview:",
-      messages.length,
-      "messages"
-    );
-    if (messages.length > 0) {
-      const lastMessage = messages[messages.length - 1];
-      console.log("Latest message:", lastMessage);
-
-      // Check if this is a bot message being added
-      if (!lastMessage.isUser) {
-        console.log(
-          "BOT MESSAGE ADDED TO STATE:",
-          lastMessage.content.substring(0, 50) +
-            (lastMessage.content.length > 50 ? "..." : "")
-        );
-      }
-    }
-  }, [messages]);
 
   // Toggle chat panel open/close
   const toggleChat = () => {
@@ -206,37 +165,25 @@ export default function Preview() {
 
   // Handle sending chat messages
   const handleSendMessage = (content: string) => {
-    console.log(
-      "Sending message in Preview:",
-      content.substring(0, 50) + "..."
-    );
-
     // Add user message to state in Preview component
     const userMessage = {
-      id: messages.length + 1,
+      id: `msg_${Date.now()}`,
       content,
       isUser: true,
       createdAt: new Date(),
     };
 
-    console.log("Adding user message to state:", userMessage);
     setMessages((prevMessages) => [...prevMessages, userMessage]);
 
     // Show processing indicator until we get a response from the bot
     setIsProcessing(true);
-    console.log("Message sent, isProcessing set to true");
   };
 
   // Callback to handle bot responses and update messages
   const handleBotResponse = async (response: string) => {
-    console.log(
-      "Received bot response in Preview:",
-      response.substring(0, 50) + "..."
-    );
-
     // Create the bot message object
     const botMessage = {
-      id: messages.length + 1,
+      id: `msg_${Date.now()}`,
       content: response,
       isUser: false,
       createdAt: new Date(),
@@ -244,18 +191,12 @@ export default function Preview() {
 
     // Explicitly update the messages state by creating a new array
     const updatedMessages = [...messages, botMessage];
-    console.log(
-      "Setting messages state with updated array:",
-      updatedMessages.length,
-      "messages"
-    );
 
     // Use the setState function directly
     setMessages(updatedMessages);
 
     // Stop showing the processing indicator
     setIsProcessing(false);
-    console.log("Message processing complete, isProcessing set to false");
   };
 
   // Create avatar context for context-aware responses

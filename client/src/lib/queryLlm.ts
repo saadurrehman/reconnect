@@ -39,6 +39,8 @@ export async function streamChatCompletion(
     avatarContext?: string;
   } = {}
 ) {
+  let fullResponse = "";
+
   try {
     // If there's avatar context, use LangChain for enhanced context awareness
     if (options.avatarContext) {
@@ -52,6 +54,7 @@ export async function streamChatCompletion(
         callbacks: [
           {
             handleLLMNewToken(token) {
+              fullResponse += token;
               onChunk(token);
             },
           },
@@ -121,10 +124,13 @@ export async function streamChatCompletion(
       for await (const chunk of stream) {
         const content = chunk.choices[0]?.delta?.content || "";
         if (content) {
+          fullResponse += content;
           onChunk(content);
         }
       }
     }
+
+    return fullResponse;
   } catch (error) {
     console.error("Error streaming chat completion:", error);
     throw error;
