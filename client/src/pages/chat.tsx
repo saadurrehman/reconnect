@@ -165,11 +165,11 @@ export default function Chat() {
             <AvatarPreview
             // this name is empty thats why not showned in the chats , as its sending to avatarPreview
             // have to get this data from dynamoDb to show
-              name={avatarName}
-              createdAt={new Date(avatar.createdAt)}
-              personalityTraits={avatar.personalityTraits}
-              memoryTopics={getMemoryTopics()}
-              onModifyClick={handleModifyAvatar}
+              name={localStorage.getItem("name") || " AI"}
+              // createdAt={new Date(avatar.createdAt)}
+              personalityTraits={JSON.parse(localStorage.getItem("personalityTraits") || "{}")}
+              memoryTopics={JSON.parse(localStorage.getItem("memoryTopics") || "{}")}
+              // onModifyClick={handleModifyAvatar}
             />
           </div>
 

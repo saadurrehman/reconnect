@@ -57,7 +57,7 @@ export default function Conversation({
   isProcessing = false,
   onSendMessage,
   sessionId,
-  avatarContext = "",
+  avatarContext = localStorage.getItem("biography") || "",
   personName = localStorage.getItem("personName") || "",
   onBotResponse,
 }: ConversationProps) {
@@ -194,7 +194,7 @@ export default function Conversation({
           [
             {
               role: "system",
-              content: `You are ${avatarName}, an AI representation designed to respond exactly as the real person would. ${context}`,
+              content: `You are ${avatarName}, an AI representation designed to respond exactly as the real person would. You have following biography ${context}`,
             },
             ...recentMessages,
             { role: "user", content: userMessage },

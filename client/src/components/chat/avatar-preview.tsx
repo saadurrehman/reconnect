@@ -4,22 +4,22 @@ import { Button } from "@/components/ui/button";
 
 interface AvatarPreviewProps {
   name: string;
-  createdAt: Date;
+  // createdAt: Date;
   personalityTraits: {
     humor: number;
     expressiveness: number;
     warmth: number;
   };
   memoryTopics: string[];
-  onModifyClick: () => void;
+  // onModifyClick: () => void;
 }
 
 export default function AvatarPreview({
   name,
-  createdAt,
+  // createdAt,
   personalityTraits,
   memoryTopics,
-  onModifyClick
+  // onModifyClick
 }: AvatarPreviewProps) {
   const [speechText, setSpeechText] = useState("");
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -56,7 +56,7 @@ export default function AvatarPreview({
   return (
     <div className="bg-white rounded-xl shadow-soft overflow-hidden h-full flex flex-col">
       <div className="p-6 flex-grow">
-        <div className="flex items-center mb-6">
+        {/* <div className="flex items-center mb-6">
           <div className="h-12 w-12 rounded-full bg-accent flex items-center justify-center text-white text-lg">
             <i className="ri-user-heart-line"></i>
           </div>
@@ -64,7 +64,7 @@ export default function AvatarPreview({
             <h3 className="text-lg font-medium text-neutral-800">{name}</h3>
             <p className="text-sm text-neutral-500">Created on {formatDate(createdAt)}</p>
           </div>
-        </div>
+        </div> */}
         
         <div className="space-y-4">
           <div className="avatar-placeholder rounded-lg h-48 overflow-hidden relative">
