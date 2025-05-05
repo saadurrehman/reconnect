@@ -46,18 +46,18 @@ export default function Preview() {
   }, [avatarName]);
 
   // Create necessary DynamoDB tables on component mount
-  useEffect(() => {
-    const createTables = async () => {
-      try {
-        await createMessagesTable();
-        await createSummaryTable();
-      } catch (error) {
-        console.error("Error creating tables:", error);
-      }
-    };
+  // useEffect(() => {
+  //   const createTables = async () => {
+  //     try {
+  //       await createMessagesTable();
+  //       await createSummaryTable();
+  //     } catch (error) {
+  //       console.error("Error creating tables:", error);
+  //     }
+  //   };
 
-    createTables();
-  }, []);
+  //   createTables();
+  // }, []);
 
   // Initialize chat session and load messages
   useEffect(() => {
