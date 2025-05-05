@@ -173,6 +173,7 @@ export default function Preview() {
       createdAt: new Date(),
     };
 
+    console.log("messages", messages);
     setMessages((prevMessages) => [...prevMessages, userMessage]);
 
     // Show processing indicator until we get a response from the bot
@@ -190,10 +191,10 @@ export default function Preview() {
     };
 
     // Explicitly update the messages state by creating a new array
-    const updatedMessages = [...messages, botMessage];
+    // const updatedMessages = [...messages, botMessage];
 
     // Use the setState function directly
-    setMessages(updatedMessages);
+    setMessages((prevMessages) => [...prevMessages, botMessage]);
 
     // Stop showing the processing indicator
     setIsProcessing(false);
