@@ -13,8 +13,8 @@ export default function Preview() {
   const avatarName = localStorage.getItem("name") || "AI";
   const biography = localStorage.getItem("biography") || "";
   const personName = localStorage.getItem("personName") || "";
-  const gender = localStorage.getItem("gender") || "male"; 
-  const isDeceased = localStorage.getItem("isDeceased")?.toLowerCase() === "true";
+  const gender = localStorage.getItem("gender") || "male";
+  const isDeceased = localStorage.getItem("isDeceased") === "true";
   const history = localStorage.getItem("history") || "";
   const relation = localStorage.getItem("relation") || "";
   const personalityTraits = JSON.parse(
@@ -32,6 +32,15 @@ export default function Preview() {
   const [messages, setMessages] = useState<any[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
+
+  // Generate new session ID on component mount
+  useEffect(() => {
+    const newSessionId = `avatar_${Date.now()}_${Math.random()
+      .toString(36)
+      .substring(2, 9)}`;
+    localStorage.setItem("chatSessionId", newSessionId);
+    setSessionId(newSessionId);
+  }, []);
 
   // Debug localStorage values on component mount
   useEffect(() => {
@@ -75,68 +84,43 @@ export default function Preview() {
 
         setSessionId(currentSessionId);
 
-        // Attempt to load existing messages
-        const existingMessages = await getMessagesByAvatarId(currentSessionId);
+        // Generate a personalized greeting and save it as the first message
+        const avatarContext = getAvatarContext();
 
-        if (existingMessages && existingMessages.length > 0) {
-          // Convert to the format expected by the Conversation component
-          const formattedMessages = existingMessages.map((msg) => {
-            let createdAt;
-            try {
-              createdAt = msg.createdAt ? new Date(msg.createdAt) : new Date();
-              if (isNaN(createdAt.getTime())) {
-                createdAt = new Date();
-              }
-            } catch (error) {
-              createdAt = new Date();
-            }
+        const greeting = await generatePersonalizedGreeting(
+          avatarName,
+          personName || "there",
+          avatarContext,
+          gender
+        );
 
-            return {
-              id: msg.id || `msg_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
-              content: msg.message || "Empty message",
-              isUser: !!msg.isUser,
-              createdAt: createdAt,
-            };
-          });
+        const initialMessage = {
+          id: `msg_${Date.now()}`,
+          content: greeting,
+          isUser: false,
+          createdAt: new Date(),
+        };
 
-          setMessages(formattedMessages);
-        } else {
-          // Generate a personalized greeting and save it as the first message
-          const avatarContext = getAvatarContext();
+        setMessages([initialMessage]);
 
-          const greeting = await generatePersonalizedGreeting(
-            avatarName,
-            personName || "there",
-            avatarContext,
-            gender,
-          );
-
-          const initialMessage = {
-            id: `msg_${Date.now()}`,
-            content: greeting,
-            isUser: false,
-            createdAt: new Date(),
-          };
-
-          setMessages([initialMessage]);
-
-          // Save to DynamoDB
-          await putMessage({
-            id: `${currentSessionId}_msg_${Date.now()}`,
-            name: avatarName,
-            message: greeting,
-            createdAt: new Date().toISOString(),
-            avatarid: currentSessionId,
-            isUser: false,
-            role: "assistant",
-          });
-        }
+        // Save to DynamoDB
+        await putMessage({
+          id: `${currentSessionId}_msg_${Date.now()}`,
+          name: avatarName,
+          message: greeting,
+          createdAt: new Date().toISOString(),
+          avatarid: currentSessionId,
+          isUser: false,
+          role: "assistant",
+        });
       } catch (error) {
         console.error("Error initializing chat:", error);
         // Fallback greeting
         const fallbackMessage = {
           id: `msg_${Date.now()}`,
-          content: `Hello${personName ? ` ${personName}` : ""}! I'm ${avatarName}. It's nice to connect with you today.`,
+          content: `Hello${
+            personName ? ` ${personName}` : ""
+          }! I'm ${avatarName}. It's nice to connect with you today.`,
           isUser: false,
           createdAt: new Date(),
         };
@@ -257,35 +241,35 @@ export default function Preview() {
           <div className="flex w-full h-full max-h-[90vh]">
             {/* Avatar Video - Left side (50%) */}
             <div className="relative rounded-lg overflow-hidden bg-black w-1/2 h-full flex items-center justify-center mr-2">
-          <video
-            key={videoUrl}
-            src={videoUrl}
-            controls
-            autoPlay
+              <video
+                key={videoUrl}
+                src={videoUrl}
+                controls
+                autoPlay
                 className={`w-full h-full object-contain transition-opacity duration-500 ${
-              isVideoEnded ? "opacity-0" : "opacity-100"
-            }`}
-            onEnded={() => {
-              setIsVideoEnded(true);
-            }}
-            onError={(e) => {
-              console.error("Video error:", e);
-            }}
-          />
-    
-          {isVideoEnded && (
-            <video
-              key={animationUrl}
-              src={animationUrl}
-              autoPlay
-              loop
-              muted
+                  isVideoEnded ? "opacity-0" : "opacity-100"
+                }`}
+                onEnded={() => {
+                  setIsVideoEnded(true);
+                }}
+                onError={(e) => {
+                  console.error("Video error:", e);
+                }}
+              />
+
+              {isVideoEnded && (
+                <video
+                  key={animationUrl}
+                  src={animationUrl}
+                  autoPlay
+                  loop
+                  muted
                   className="absolute top-0 left-0 w-full h-full object-contain opacity-100 transition-opacity duration-500"
-              onError={(e) => {
-                console.error("Animation error:", e);
-              }}
-            />
-          )}
+                  onError={(e) => {
+                    console.error("Animation error:", e);
+                  }}
+                />
+              )}
 
               <div className="absolute bottom-4 left-4 text-white bg-black bg-opacity-60 px-2 py-1 rounded-lg text-sm flex items-center">
                 <svg
@@ -302,15 +286,15 @@ export default function Preview() {
                 </svg>
                 <span>{avatarName}</span>
               </div>
-        </div>
+            </div>
 
             {/* Webcam - Right side (50%) */}
             <div className="relative rounded-lg overflow-hidden bg-[#3c4043] w-1/2 h-full flex items-center justify-center ml-2">
-      {isWebcamActive ? (
-          <Webcam
-            ref={webcamRef}
-            audio={false}
-            screenshotFormat="image/jpeg"
+              {isWebcamActive ? (
+                <Webcam
+                  ref={webcamRef}
+                  audio={false}
+                  screenshotFormat="image/jpeg"
                   className="w-full h-full object-cover"
                   videoConstraints={{
                     width: 1280,
@@ -373,8 +357,8 @@ export default function Preview() {
                   Initializing conversation...
                 </p>
               </div>
-        </div>
-      ) : (
+            </div>
+          ) : (
             <Conversation
               messages={messages}
               avatarName={avatarName}
@@ -384,7 +368,7 @@ export default function Preview() {
               onBotResponse={handleBotResponse}
               sessionId={sessionId}
               avatarContext={getAvatarContext()}
-              // isDeceased={isDeceased}
+              isDeceased={isDeceased}
             />
           )}
         </div>
@@ -415,6 +399,6 @@ export default function Preview() {
           </svg>
         </button>
       </div>
-      </div>
+    </div>
   );
 }

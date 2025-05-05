@@ -44,9 +44,9 @@ interface ConversationProps {
   personName?: string;
   onBotResponse?: (response: string) => void;
   gender?: string;
-  // isDeceased: string;
+  isDeceased?: boolean;
   history?: string;
-  memoryDetails?:string;
+  memoryDetails?: string;
 }
 
 // Used to convert Message format to OpenAI message format
@@ -89,7 +89,7 @@ export default function Conversation({
   personName = localStorage.getItem("personName") || "",
   onBotResponse,
   gender = localStorage.getItem("gender") || "Male",
-  // isDeceased = localStorage.getItem("isDeceased") || "true",
+  isDeceased = localStorage.getItem("isDeceased") === "true",
   history = localStorage.getItem("history") || "",
   memoryDetails = localStorage.getItem("memoryDetails") || "",
 }: ConversationProps) {
@@ -198,7 +198,13 @@ RESPONSE GUIDELINES:
 5. Use warm, natural, conversational language appropriate for your relationship with ${personName}.
 6. Reference your shared memories and history when relevant.
 7. Keep responses concise (under 150 words) and natural-sounding.
-8. Respond in past tone `,
+8. ${
+            isDeceased
+              ? "Since you are deceased, speak in past tense and maintain a positive, peaceful tone. Express joy in being able to communicate from beyond, but keep the conversation uplifting and comforting."
+              : "Respond in present tense."
+          }
+9. Focus on positive memories and experiences.
+10. Express gratitude for the opportunity to connect.`,
         };
 
         // Format messages for OpenAI
