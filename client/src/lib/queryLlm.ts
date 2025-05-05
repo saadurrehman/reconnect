@@ -37,6 +37,9 @@ export async function streamChatCompletion(
     temperature?: number;
     max_tokens?: number;
     avatarContext?: string;
+    memoryDetails?: string;
+    gender?: string;
+    relation?: string;
   } = {}
 ) {
   let fullResponse = "";
@@ -70,7 +73,13 @@ export async function streamChatCompletion(
         System: {system_message}
         
         Avatar Context: {avatar_context}
-        
+
+        Your gender: {gender}
+
+        Your memories: {memories}
+
+        Your relationship with the user: {relation}
+      
         Remember to stay in character based on the context provided. Respond as if you are the person described.
         Your response should be warm, natural, and conversational.
         Be especially aware of your relationship with the user - respond as you would to someone with whom you have this relationship.
@@ -110,6 +119,9 @@ export async function streamChatCompletion(
         avatar_context: options.avatarContext,
         message_history: messageHistory,
         current_message: currentMessage,
+        memories: options.memoryDetails,
+        relation: options.relation,
+        gender: options.gender,
       });
     } else {
       // Use regular OpenAI streaming for messages without context
@@ -232,7 +244,8 @@ export async function getChatCompletion(
 export async function generatePersonalizedGreeting(
   avatarName: string,
   personName: string,
-  avatarContext?: string
+  avatarContext?: string,
+  gender?: string
 ): Promise<string> {
   try {
     if (avatarContext) {
@@ -244,6 +257,7 @@ export async function generatePersonalizedGreeting(
         
         Generate a warm, personal greeting to {person_name} that sounds natural and conversational.
         Your response should reflect your personality and relationship with {person_name}.
+        Your gender is ${gender}.
         Keep it brief (2-3 sentences) but make it feel welcoming and authentic.
         
         Greeting:
@@ -261,6 +275,7 @@ export async function generatePersonalizedGreeting(
         avatar_name: avatarName,
         avatar_context: avatarContext,
         person_name: personName,
+        gender: gender,
       });
     } else {
       // Fallback to regular OpenAI if no context is provided

@@ -83,10 +83,15 @@ export default function CreateAvatar() {
     localStorage.setItem("personName", data.personName);
     localStorage.setItem("relation", data.relation);
     localStorage.setItem("history", data.history);
-    localStorage.setItem("biography",data.biography);
+    localStorage.setItem("biography", data.biography);
     localStorage.setItem("memoryTopics", JSON.stringify(data.memoryTopics));
-    localStorage.setItem("memoryDetails",data.memoryDetails);
-    localStorage.setItem("personalityTraits", JSON.stringify(data.personalityTraits));
+    localStorage.setItem("memoryDetails", data.memoryDetails);
+    localStorage.setItem(
+      "personalityTraits",
+      JSON.stringify(data.personalityTraits)
+    );
+    localStorage.setItem("isDeceased", data.isDeceased);
+    localStorage.setItem("gender", data.gender);
     const storedData = {
       name: localStorage.getItem("name"),
       avatarName: localStorage.getItem("avatarName"),
@@ -96,7 +101,11 @@ export default function CreateAvatar() {
       biography: localStorage.getItem("biography"),
       memoryTopics: JSON.parse(localStorage.getItem("memoryTopics") || "{}"),
       memoryDetails: localStorage.getItem("memoryDetails"),
-      personalityTraits: JSON.parse(localStorage.getItem("personalityTraits") || "{}")
+      personalityTraits: JSON.parse(
+        localStorage.getItem("personalityTraits") || "{}"
+      ),
+      gender: localStorage.getItem("gender"),
+      isDeceased: localStorage.getItem("isDeceased"),
     };
     console.log("Create avartar tsx Stored Data:", storedData);
     //before create avatar button is clicked
@@ -136,12 +145,17 @@ export default function CreateAvatar() {
         name: localStorage.getItem("name") || "",
         photoFront: photoFrontBase64,
         voiceRecording: audioBase64,
-        biography: localStorage.getItem("biography") || "", 
-        personalityTraits: JSON.parse(localStorage.getItem("personalityTraits") || "{}"),
+        biography: localStorage.getItem("biography") || "",
+        personalityTraits: JSON.parse(
+          localStorage.getItem("personalityTraits") || "{}"
+        ),
         memories: {
           topics: JSON.parse(localStorage.getItem("memoryTopics") || "{}"),
           details: localStorage.getItem("memoryDetails") || "",
         },
+        gender: localStorage.getItem("gender") || "male",
+        isDeceased:
+          localStorage.getItem("isDeceased")?.toLowerCase() === "true" || true,
       });
 
       if (

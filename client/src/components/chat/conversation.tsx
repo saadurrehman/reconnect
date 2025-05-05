@@ -43,6 +43,10 @@ interface ConversationProps {
   avatarContext?: string;
   personName?: string;
   onBotResponse?: (response: string) => void;
+  gender?: string;
+  // isDeceased: string;
+  history?: string;
+  memoryDetails?:string;
 }
 
 // Used to convert Message format to OpenAI message format
@@ -84,6 +88,10 @@ export default function Conversation({
   avatarContext = localStorage.getItem("biography") || "",
   personName = localStorage.getItem("personName") || "",
   onBotResponse,
+  gender = localStorage.getItem("gender") || "Male",
+  // isDeceased = localStorage.getItem("isDeceased") || "true",
+  history = localStorage.getItem("history") || "",
+  memoryDetails = localStorage.getItem("memoryDetails") || "",
 }: ConversationProps) {
   const [messageInput, setMessageInput] = useState("");
   const [isListening, setIsListening] = useState(false);
@@ -169,21 +177,28 @@ export default function Conversation({
         // Create a system message that includes context info
         const systemMessage = {
           role: "system",
-          content: `You are ${avatarName}, speaking directly to ${
+          content: `You are ${avatarName} having gender ${gender}, speaking directly to ${
             personName || "the user"
           }. 
           
 IMPORTANT CONTEXT ABOUT YOU:
 ${avatarContext}
 
+IMPORTANT MEMORY DETAILS ABOUT YOU:
+${memoryDetails}
+
+IMPORTANT MEMORIES OF THE USER WITH YOU:
+${history}
+
 RESPONSE GUIDELINES:
 1. ONLY respond with information contained in the context above.
 2. If asked about something not in your context, say you don't recall or don't know.
 3. NEVER make up information that's not in your context.
-4. Speak in first-person as ${avatarName} with the personality traits described.
+4. Speak in first-person as ${avatarName} with the personality traits described also your gender is ${gender}.
 5. Use warm, natural, conversational language appropriate for your relationship with ${personName}.
 6. Reference your shared memories and history when relevant.
-7. Keep responses concise (under 150 words) and natural-sounding.`,
+7. Keep responses concise (under 150 words) and natural-sounding.
+8. Respond in past tone `,
         };
 
         // Format messages for OpenAI

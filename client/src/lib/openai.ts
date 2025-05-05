@@ -130,6 +130,8 @@ export async function generateAvatarWithAnimation(avatarData: {
   photoFront: string;
   voiceRecording: string;
   biography: string;
+  isDeceased: boolean;
+  gender: string;
   personalityTraits: {
     humor: number;
     expressiveness: number;
