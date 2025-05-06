@@ -27,7 +27,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const avatarData = {
         ...validation.data,
         userId: userId,
-        voiceRecording: validation.data.voiceRecording || "",
+        // voiceRecording: validation.data.voiceRecording || "",
       };
       
       const avatar = await storage.createAvatar(avatarData);

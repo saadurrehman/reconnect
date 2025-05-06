@@ -125,15 +125,15 @@ export async function streamChatCompletion(
       });
     } else {
       // Use regular OpenAI streaming for messages without context
-      const stream = await openai.chat.completions.create({
+  const stream = await openai.chat.completions.create({
         model: options.model || "gpt-4o",
         messages: messages,
         temperature: options.temperature || 0.7,
         max_tokens: options.max_tokens || 500,
-        stream: true,
-      });
+    stream: true,
+  });
 
-      for await (const chunk of stream) {
+  for await (const chunk of stream) {
         const content = chunk.choices[0]?.delta?.content || "";
         if (content) {
           fullResponse += content;

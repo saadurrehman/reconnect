@@ -128,7 +128,7 @@ export async function pollForAnimationCompletion(
 export async function generateAvatarWithAnimation(avatarData: {
   name: string;
   photoFront: string;
-  voiceRecording: string;
+  // voiceRecording: string;
   biography: string;
   isDeceased: boolean;
   gender: string;
@@ -138,7 +138,6 @@ export async function generateAvatarWithAnimation(avatarData: {
     warmth: number;
   };
   memories: {
-    topics: Record<string, boolean>;
     details: string;
   };
 }): Promise<GenerateAvatarResponse> {
@@ -247,7 +246,7 @@ export async function generateAvatar(avatarData: {
   name: string;
   personName:string
   photoFront: string;
-  voiceRecording: string;
+  // voiceRecording: string;
   biography: string;
   relation: string;
   history: string;

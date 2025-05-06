@@ -11,7 +11,7 @@ import VideoCreator from "@/components/create-avatar/video-creator";
 import { relations } from "drizzle-orm";
 
 // Define step types for type safety
-type Step = "photos" | "voice" | "context" | "review";
+type Step = "photos" | "context" | "review";
 
 export default function CreateAvatar() {
   const [location, setLocation] = useLocation();
@@ -56,19 +56,24 @@ export default function CreateAvatar() {
   // Handle navigation between steps
   const goToNextStep = useCallback(() => {
     if (currentStep === "photos") {
-      setCurrentStep("voice");
-    } else if (currentStep === "voice") {
-      setCurrentStep("context");
-    } else if (currentStep === "context") {
+      // setCurrentStep("voice");
+      setCurrentStep("context")
+    }
+    //  else if (currentStep === "voice") {
+    //   setCurrentStep("context");
+    // }
+     else if (currentStep === "context") {
       setCurrentStep("review");
     }
   }, [currentStep]);
 
   const goToPreviousStep = useCallback(() => {
-    if (currentStep === "voice") {
+    // if (currentStep === "voice") {
+    //   setCurrentStep("photos");
+    // } 
+     if (currentStep === "context") {
+      // setCurrentStep("voice");
       setCurrentStep("photos");
-    } else if (currentStep === "context") {
-      setCurrentStep("voice");
     } else if (currentStep === "review") {
       setCurrentStep("context");
     }
@@ -84,7 +89,6 @@ export default function CreateAvatar() {
     localStorage.setItem("relation", data.relation);
     localStorage.setItem("history", data.history);
     localStorage.setItem("biography", data.biography);
-    localStorage.setItem("memoryTopics", JSON.stringify(data.memoryTopics));
     localStorage.setItem("memoryDetails", data.memoryDetails);
     localStorage.setItem(
       "personalityTraits",
@@ -99,7 +103,6 @@ export default function CreateAvatar() {
       relation: localStorage.getItem("relation"),
       history: localStorage.getItem("history"),
       biography: localStorage.getItem("biography"),
-      memoryTopics: JSON.parse(localStorage.getItem("memoryTopics") || "{}"),
       memoryDetails: localStorage.getItem("memoryDetails"),
       personalityTraits: JSON.parse(
         localStorage.getItem("personalityTraits") || "{}"
@@ -131,7 +134,7 @@ export default function CreateAvatar() {
     try {
       // Convert files to base64 for sending to API
       const photoFrontBase64 = await fileToBase64(photoFront);
-      const audioBase64 = audioBlob ? await blobToBase64(audioBlob) : "";
+      // const audioBase64 = audioBlob ? await blobToBase64(audioBlob) : "";
 
       // Log sizes to help debug potential issues
       console.log("Photo Front size (bytes):", photoFrontBase64.length * 0.75); // Approx size in bytes
@@ -144,13 +147,12 @@ export default function CreateAvatar() {
       const result = await generateAvatarWithAnimation({
         name: localStorage.getItem("name") || "",
         photoFront: photoFrontBase64,
-        voiceRecording: audioBase64,
+        // voiceRecording: audioBase64,
         biography: localStorage.getItem("biography") || "",
         personalityTraits: JSON.parse(
           localStorage.getItem("personalityTraits") || "{}"
         ),
         memories: {
-          topics: JSON.parse(localStorage.getItem("memoryTopics") || "{}"),
           details: localStorage.getItem("memoryDetails") || "",
         },
         gender: localStorage.getItem("gender") || "male",
@@ -285,7 +287,7 @@ export default function CreateAvatar() {
                 <div
                   className={`w-10 h-10 rounded-full ${
                     currentStep === "photos" ||
-                    currentStep === "voice" ||
+                    // currentStep === "voice" ||
                     currentStep === "context" ||
                     currentStep === "review"
                       ? "bg-primary text-white"
@@ -297,7 +299,7 @@ export default function CreateAvatar() {
                 <div
                   className={`h-1 ${
                     currentStep === "photos" ||
-                    currentStep === "voice" ||
+                    // currentStep === "voice" ||
                     currentStep === "context" ||
                     currentStep === "review"
                       ? "bg-primary"
@@ -309,7 +311,7 @@ export default function CreateAvatar() {
                 </span>
               </div>
 
-              <div
+              {/* <div
                 className={`flex items-center flex-1 relative ${
                   currentStep === "voice" ? "text-primary" : ""
                 }`}
@@ -334,10 +336,10 @@ export default function CreateAvatar() {
                       : "bg-neutral-300"
                   } absolute left-0 right-0 z-0`}
                 ></div>
-                <span className="absolute whitespace-nowrap mt-16 -ml-4 text-sm font-medium text-neutral-500">
+                {/* <span className="absolute whitespace-nowrap mt-16 -ml-4 text-sm font-medium text-neutral-500">
                   Add Voice
-                </span>
-              </div>
+                </span> */}
+              {/*</div> */}
 
               <div
                 className={`flex items-center flex-1 relative ${
@@ -351,7 +353,7 @@ export default function CreateAvatar() {
                       : "bg-neutral-300 text-neutral-600"
                   } flex items-center justify-center font-medium z-10`}
                 >
-                  3
+                  2
                 </div>
                 <div
                   className={`h-1 ${
@@ -377,7 +379,7 @@ export default function CreateAvatar() {
                       : "bg-neutral-300 text-neutral-600"
                   } flex items-center justify-center font-medium z-10`}
                 >
-                  4
+                  3
                 </div>
                 <span className="absolute whitespace-nowrap mt-16 -ml-4 text-sm font-medium text-neutral-500">
                   Review
@@ -434,14 +436,14 @@ export default function CreateAvatar() {
                     onClick={goToNextStep}
                     disabled={!photoFront} // At least front photo is required
                   >
-                    Continue to Voice
+                    Continue to Context
                   </button>
                 </div>
               </div>
             )}
 
             {/* Step Content - Voice Recording */}
-            {currentStep === "voice" && (
+            {/* {currentStep === "voice" && (
               <div className="space-y-6">
                 <div className="text-center mb-6">
                   <h3 className="text-2xl font-serif text-neutral-800 mb-2">
@@ -474,7 +476,7 @@ export default function CreateAvatar() {
                   </button>
                 </div>
               </div>
-            )}
+            )} */}
 
             {/* Step Content - Context Information */}
             {currentStep === "context" && (
@@ -516,7 +518,6 @@ export default function CreateAvatar() {
                   relation={personalityData.relation}
                   audioUrl={audioUrl}
                   personalityTraits={personalityData.personalityTraits}
-                  memoryTopics={personalityData.memoryTopics}
                   onSubmit={handleCreateAvatar}
                   onBack={goToPreviousStep}
                   isSubmitting={isSubmitting}

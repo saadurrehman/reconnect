@@ -10,7 +10,6 @@ interface AvatarPreviewProps {
     expressiveness: number;
     warmth: number;
   };
-  memoryTopics: string[];
   // onModifyClick: () => void;
 }
 
@@ -18,7 +17,6 @@ export default function AvatarPreview({
   name,
   // createdAt,
   personalityTraits,
-  memoryTopics,
   // onModifyClick
 }: AvatarPreviewProps) {
   const [speechText, setSpeechText] = useState("");
@@ -125,9 +123,9 @@ export default function AvatarPreview({
             </div>
           </div>
           
-          <div className="border-t border-neutral-200 pt-4">
-            <h4 className="text-sm font-medium text-neutral-700 mb-3">Memory Access</h4>
-            <div className="space-y-2 text-xs">
+          {/* <div className="border-t border-neutral-200 pt-4">
+            <h4 className="text-sm font-medium text-neutral-700 mb-3">Memory Access</h4> */}
+            {/* <div className="space-y-2 text-xs">
               {memoryTopics.length > 0 ? (
                 memoryTopics.map((topic, index) => (
                   <div key={index} className="flex justify-between items-center">
@@ -138,8 +136,8 @@ export default function AvatarPreview({
               ) : (
                 <p className="text-neutral-500">No specific memory topics included</p>
               )}
-            </div>
-          </div>
+            </div> */}
+          {/* </div> */}
         </div>
       </div>
       

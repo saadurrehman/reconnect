@@ -168,7 +168,6 @@ export default function Chat() {
               name={localStorage.getItem("name") || " AI"}
               // createdAt={new Date(avatar.createdAt)}
               personalityTraits={JSON.parse(localStorage.getItem("personalityTraits") || "{}")}
-              memoryTopics={JSON.parse(localStorage.getItem("memoryTopics") || "{}")}
               // onModifyClick={handleModifyAvatar}
             />
           </div>
@@ -176,7 +175,7 @@ export default function Chat() {
           <div className="lg:col-span-2">
             <Conversation
               messages={messages}
-              avatarName={avatar.name}
+              avatarName={avatarName}
               isProcessing={isProcessing}
               onSendMessage={handleSendMessage}
             />

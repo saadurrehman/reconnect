@@ -18,13 +18,6 @@ interface ReviewProps {
     expressiveness: number;
     warmth: number;
   };
-  memoryTopics: {
-    childhood: boolean;
-    familyTraditions: boolean;
-    career: boolean;
-    specialEvents: boolean;
-    hobbies: boolean;
-  };
   onSubmit: () => void;
   onBack: () => void;
   isSubmitting: boolean;
@@ -41,7 +34,6 @@ export default function Review({
   relation,
   audioUrl,
   personalityTraits,
-  memoryTopics,
   onSubmit,
   onBack,
   isSubmitting,
@@ -186,34 +178,7 @@ export default function Review({
                 </div>
               </div>
 
-              <div className="border-t border-neutral-200 pt-4">
-                <h4 className="text-sm font-medium text-neutral-700 mb-3">
-                  Memory Access
-                </h4>
-                <div className="space-y-2 text-xs">
-                  {Object.entries(memoryTopics).map(([key, value]) => (
-                    <div
-                      key={key}
-                      className="flex justify-between items-center"
-                    >
-                      <span className="text-neutral-600">
-                        {key
-                          .replace(/([A-Z])/g, " $1")
-                          .replace(/^./, (str) => str.toUpperCase())}
-                      </span>
-                      <span
-                        className={`${
-                          value
-                            ? "bg-green-100 text-green-800"
-                            : "bg-neutral-100 text-neutral-600"
-                        } px-2 py-0.5 rounded-full`}
-                      >
-                        {value ? "Included" : "Not Included"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              
             </div>
           </div>
         </div>
@@ -274,7 +239,7 @@ export default function Review({
                     </div>
                   </div>
 
-                  <div>
+                  {/* <div>
                     <p className="text-xs text-neutral-500 mb-1">
                       Voice Analysis:
                     </p>
@@ -292,7 +257,7 @@ export default function Review({
                           : "No voice sample (default voice will be used)"}
                       </p>
                     </div>
-                  </div>
+                  </div> */}
 
                   <div>
                     <p className="text-xs text-neutral-500 mb-1">

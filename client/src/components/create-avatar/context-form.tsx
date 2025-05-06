@@ -28,13 +28,13 @@ const personalitySchema = z.object({
     expressiveness: z.number().min(1).max(5),
     warmth: z.number().min(1).max(5),
   }),
-  memoryTopics: z.object({
-    childhood: z.boolean(),
-    familyTraditions: z.boolean(),
-    career: z.boolean(),
-    specialEvents: z.boolean(),
-    hobbies: z.boolean(),
-  }),
+  // memoryTopics: z.object({
+  //   childhood: z.boolean(),
+  //   familyTraditions: z.boolean(),
+  //   career: z.boolean(),
+  //   specialEvents: z.boolean(),
+  //   hobbies: z.boolean(),
+  // }),
   memoryDetails: z.string().min(100, { message: "Please provide at least 100 characters of memory details." }),
 });
 
@@ -59,13 +59,6 @@ export default function ContextForm({ onComplete }: ContextFormProps) {
         humor: 3,
         expressiveness: 3,
         warmth: 3,
-      },
-      memoryTopics: {
-        childhood: false,
-        familyTraditions: false,
-        career: false,
-        specialEvents: false,
-        hobbies: false,
       },
       memoryDetails: "",
     },
@@ -322,92 +315,7 @@ export default function ContextForm({ onComplete }: ContextFormProps) {
           </div>
 
           <div className="space-y-4">
-            <h3 className="text-xl font-medium text-neutral-800">Memory Topics</h3>
-            <p className="text-sm text-neutral-600">
-              Select topics that your avatar should have memories about:
-            </p>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="memoryTopics.childhood"
-                render={({ field }) => (
-                  <FormItem className="flex items-center space-x-2">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormLabel className="text-sm font-normal cursor-pointer">Childhood Stories</FormLabel>
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="memoryTopics.familyTraditions"
-                render={({ field }) => (
-                  <FormItem className="flex items-center space-x-2">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormLabel className="text-sm font-normal cursor-pointer">Family Traditions</FormLabel>
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="memoryTopics.career"
-                render={({ field }) => (
-                  <FormItem className="flex items-center space-x-2">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormLabel className="text-sm font-normal cursor-pointer">Career Memories</FormLabel>
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="memoryTopics.specialEvents"
-                render={({ field }) => (
-                  <FormItem className="flex items-center space-x-2">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormLabel className="text-sm font-normal cursor-pointer">Special Events</FormLabel>
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="memoryTopics.hobbies"
-                render={({ field }) => (
-                  <FormItem className="flex items-center space-x-2">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormLabel className="text-sm font-normal cursor-pointer">Hobbies & Interests</FormLabel>
-                  </FormItem>
-                )}
-              />
-            </div>
+            <h3 className="text-xl font-medium text-neutral-800">Memory </h3>
             
             <FormField
               control={form.control}
