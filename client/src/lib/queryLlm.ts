@@ -141,7 +141,8 @@ export async function streamChatCompletion(
         }
       }
     }
-
+    //call the d-id api to generate the video
+    //store the url 
     return fullResponse;
   } catch (error) {
     console.error("Error streaming chat completion:", error);
@@ -258,7 +259,7 @@ export async function generatePersonalizedGreeting(
         Generate a warm, personal greeting to {person_name} that sounds natural and conversational.
         Your response should reflect your personality and relationship with {person_name}.
         Your gender is ${gender}.
-        Keep it brief (2-3 sentences) but make it feel welcoming and authentic.
+        Keep it short (1 sentence) but make it feel welcoming and authentic.
         
         Greeting:
       `);

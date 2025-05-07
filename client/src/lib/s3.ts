@@ -40,9 +40,10 @@ export async function uploadToS3(
   try {
     const command = new PutObjectCommand(params);
     await s3Client.send(command);
-
+    const resolvedRegion = await s3Client.config.region();
+    //s3Client.config.region
     // Return the file URL manually because S3 v3 SDK doesn't automatically return Location
-    const fileUrl = `https://${bucketName}.s3.${s3Client.config.region}.amazonaws.com/${fileName}`;
+    const fileUrl = `https://${bucketName}.s3.${resolvedRegion}.amazonaws.com/${fileName}`;
     console.log("File uploaded successfully:", fileUrl);
     return fileUrl;
   } catch (error) {

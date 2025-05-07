@@ -197,7 +197,7 @@ RESPONSE GUIDELINES:
 4. Speak in first-person as ${avatarName} with the personality traits described also your gender is ${gender}.
 5. Use warm, natural, conversational language appropriate for your relationship with ${personName}.
 6. Reference your shared memories and history when relevant.
-7. Keep responses concise (under 150 words) and natural-sounding.
+7. Keep responses concise (under 20 words) and natural-sounding.
 8. ${
             isDeceased
               ? "Since you are deceased, speak in past tense and maintain a positive, peaceful tone. Express joy in being able to communicate from beyond, but keep the conversation uplifting and comforting."
@@ -229,9 +229,12 @@ RESPONSE GUIDELINES:
             max_tokens: 500,
           }
         );
+        
+        localStorage.setItem("script", fullResponse);
       } catch (apiError) {
         fullResponse =
           "I'm sorry, I encountered an error processing your message. Please try again.";
+
       } finally {
         // Clear typing message since we now have the full response
         setTypingMessage("");
@@ -373,7 +376,7 @@ RESPONSE GUIDELINES:
       <div className="p-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
         <h3 className="text-base font-medium text-gray-800">
           Chat with {avatarName}
-        </h3>
+            </h3>
         <button className="text-gray-500 hover:text-gray-700">
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -387,7 +390,7 @@ RESPONSE GUIDELINES:
               clipRule="evenodd"
             />
           </svg>
-        </button>
+          </button>
       </div>
 
       {/* Message area */}

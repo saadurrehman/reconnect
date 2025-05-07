@@ -56,22 +56,15 @@ export default function CreateAvatar() {
   // Handle navigation between steps
   const goToNextStep = useCallback(() => {
     if (currentStep === "photos") {
-      // setCurrentStep("voice");
-      setCurrentStep("context")
+      setCurrentStep("context");
     }
-    //  else if (currentStep === "voice") {
-    //   setCurrentStep("context");
-    // }
-     else if (currentStep === "context") {
+    else if (currentStep === "context") {
       setCurrentStep("review");
     }
   }, [currentStep]);
 
   const goToPreviousStep = useCallback(() => {
-    // if (currentStep === "voice") {
-    //   setCurrentStep("photos");
-    // } 
-     if (currentStep === "context") {
+    if (currentStep === "context") {
       // setCurrentStep("voice");
       setCurrentStep("photos");
     } else if (currentStep === "review") {
@@ -143,11 +136,10 @@ export default function CreateAvatar() {
         title: "Processing",
         description: "Creating your AI avatar. This may take a moment...",
       });
-
+      //idle animateion created
       const result = await generateAvatarWithAnimation({
         name: localStorage.getItem("name") || "",
         photoFront: photoFrontBase64,
-        // voiceRecording: audioBase64,
         biography: localStorage.getItem("biography") || "",
         personalityTraits: JSON.parse(
           localStorage.getItem("personalityTraits") || "{}"

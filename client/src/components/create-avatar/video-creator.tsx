@@ -32,7 +32,7 @@ const VideoCreator = ({
     setIsLoading(true);
     setError(null);
 
-    const authToken = "Basic MzltaG9uZGFAZ21haWwuY29t:JIKFwM79YcQ11abl9acYJ"; // Replace with env var in production
+    const authToken = "Basic bWFzYXRvc2hpLmhvbmRhQGxpZmV0aW1lLXZlbnR1cmVzLmNvbQ:nzAUbAimURr9r70x3SBky"; // Replace with env var in production
 
     try {
       // First check the current status
@@ -106,7 +106,7 @@ const VideoCreator = ({
     setIsLoading(true);
     setError(null);
 
-    const authToken = "Basic MzltaG9uZGFAZ21haWwuY29t:JIKFwM79YcQ11abl9acYJ"; // Replace with env var in production
+    const authToken = "Basic bWFzYXRvc2hpLmhvbmRhQGxpZmV0aW1lLXZlbnR1cmVzLmNvbQ:nzAUbAimURr9r70x3SBky"; // Replace with env var in production
 
     try {
       // First check the current status
