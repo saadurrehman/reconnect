@@ -1,6 +1,6 @@
-import { useState, useRef } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
+import { useState, useRef } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 
 interface PhotoUploadProps {
   label: string;
@@ -9,7 +9,12 @@ interface PhotoUploadProps {
   previewUrl: string | null;
 }
 
-export default function PhotoUpload({ label, description, onFileChange, previewUrl }: PhotoUploadProps) {
+export default function PhotoUpload({
+  label,
+  description,
+  onFileChange,
+  previewUrl,
+}: PhotoUploadProps) {
   const [isDragActive, setIsDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -25,10 +30,10 @@ export default function PhotoUpload({ label, description, onFileChange, previewU
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragActive(false);
-    
+
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
-      if (file.type.startsWith('image/')) {
+      if (file.type.startsWith("image/")) {
         onFileChange(file);
       }
     }
@@ -49,27 +54,27 @@ export default function PhotoUpload({ label, description, onFileChange, previewU
   return (
     <div className="flex flex-col space-y-2">
       <Label className="text-sm font-medium text-neutral-700">{label}</Label>
-      <div 
-        className={`upload-highlight h-48 rounded-lg flex flex-col items-center justify-center cursor-pointer transition ${isDragActive ? 'active' : ''} ${previewUrl ? 'overflow-hidden p-0' : 'hover:bg-neutral-100'}`}
+      <div
+        className={`upload-highlight h-48 rounded-lg flex flex-col items-center justify-center cursor-pointer transition ${
+          isDragActive ? "active" : ""
+        } ${previewUrl ? "overflow-hidden p-0" : "hover:bg-neutral-100"}`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         onClick={handleClick}
       >
         {previewUrl ? (
-          <img 
-            src={previewUrl} 
-            alt={`${label} preview`} 
-            className="w-full h-full object-cover" 
-          />
+          <img src={previewUrl} alt={`${label} preview`} className="h-full" />
         ) : (
           <>
             <i className="ri-camera-line text-4xl text-neutral-400"></i>
-            <p className="text-neutral-500 text-sm mt-2">Click to upload or drag image</p>
+            <p className="text-neutral-500 text-sm mt-2">
+              Click to upload or drag image
+            </p>
           </>
         )}
-        <input 
-          type="file" 
+        <input
+          type="file"
           className="hidden"
           ref={fileInputRef}
           accept="image/*"

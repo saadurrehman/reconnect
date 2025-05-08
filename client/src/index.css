@@ -61,3 +61,7 @@
   border-style: solid;
   border-color: white transparent transparent;
 }
+
+video::-webkit-media-controls {
+  display: none !important;
+}

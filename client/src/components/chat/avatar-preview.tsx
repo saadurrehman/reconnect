@@ -4,22 +4,20 @@ import { Button } from "@/components/ui/button";
 
 interface AvatarPreviewProps {
   name: string;
-  createdAt: Date;
+  // createdAt: Date;
   personalityTraits: {
     humor: number;
     expressiveness: number;
     warmth: number;
   };
-  memoryTopics: string[];
-  onModifyClick: () => void;
+  // onModifyClick: () => void;
 }
 
 export default function AvatarPreview({
   name,
-  createdAt,
+  // createdAt,
   personalityTraits,
-  memoryTopics,
-  onModifyClick
+  // onModifyClick
 }: AvatarPreviewProps) {
   const [speechText, setSpeechText] = useState("");
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -56,7 +54,7 @@ export default function AvatarPreview({
   return (
     <div className="bg-white rounded-xl shadow-soft overflow-hidden h-full flex flex-col">
       <div className="p-6 flex-grow">
-        <div className="flex items-center mb-6">
+        {/* <div className="flex items-center mb-6">
           <div className="h-12 w-12 rounded-full bg-accent flex items-center justify-center text-white text-lg">
             <i className="ri-user-heart-line"></i>
           </div>
@@ -64,7 +62,7 @@ export default function AvatarPreview({
             <h3 className="text-lg font-medium text-neutral-800">{name}</h3>
             <p className="text-sm text-neutral-500">Created on {formatDate(createdAt)}</p>
           </div>
-        </div>
+        </div> */}
         
         <div className="space-y-4">
           <div className="avatar-placeholder rounded-lg h-48 overflow-hidden relative">
@@ -125,9 +123,9 @@ export default function AvatarPreview({
             </div>
           </div>
           
-          <div className="border-t border-neutral-200 pt-4">
-            <h4 className="text-sm font-medium text-neutral-700 mb-3">Memory Access</h4>
-            <div className="space-y-2 text-xs">
+          {/* <div className="border-t border-neutral-200 pt-4">
+            <h4 className="text-sm font-medium text-neutral-700 mb-3">Memory Access</h4> */}
+            {/* <div className="space-y-2 text-xs">
               {memoryTopics.length > 0 ? (
                 memoryTopics.map((topic, index) => (
                   <div key={index} className="flex justify-between items-center">
@@ -138,8 +136,8 @@ export default function AvatarPreview({
               ) : (
                 <p className="text-neutral-500">No specific memory topics included</p>
               )}
-            </div>
-          </div>
+            </div> */}
+          {/* </div> */}
         </div>
       </div>
       

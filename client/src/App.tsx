@@ -8,6 +8,7 @@ import CreateAvatar from "@/pages/create-avatar";
 import Chat from "@/pages/chat";
 import Header from "@/components/layout/header";
 import Footer from "@/components/layout/footer";
+import Preview from "./pages/preview";
 
 function Router() {
   return (
@@ -18,6 +19,7 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/create-avatar" component={CreateAvatar} />
           <Route path="/chat/:id" component={Chat} />
+          <Route path="/preview" component={Preview} />
           <Route component={NotFound} />
         </Switch>
       </main>

@@ -29,7 +29,7 @@ export const avatars = pgTable("avatars", {
   photoFront: text("photo_front").notNull(), // Base64 encoded image or file path
   photoSide: text("photo_side").notNull(), // Base64 encoded image or file path
   photoAngle: text("photo_angle").notNull(), // Base64 encoded image or file path
-  voiceRecording: text("voice_recording").notNull(), // Base64 encoded audio or file path
+  // voiceRecording: text("voice_recording").notNull(), // Base64 encoded audio or file path
   biography: text("biography").notNull(),
   personalityTraits: json("personality_traits").notNull(),
   memories: json("memories").notNull(),
@@ -50,7 +50,7 @@ export const insertAvatarSchema = createInsertSchema(avatars)
     isDeceased: z.boolean(),
     photoSide: z.string().optional(),
     photoAngle: z.string().optional(),
-    voiceRecording: z.string().optional(),
+    // voiceRecording: z.string().optional(),
     userId: z.number().optional(), // Made userId optional, will be added in the route
   });
 
